@@ -1,5 +1,5 @@
 /* Capa de identidad · core
-   Versión 2.0.0. Archivo del paquete: se cambia aquí, se sube VERSION y se
+   Versión 2.1.0. Archivo del paquete: se cambia aquí, se sube VERSION y se
    regeneran las huellas con identidad/verificar.py --update. */
 
 :root {
@@ -93,6 +93,10 @@ button {
   margin-inline: auto;
 }
 
+.section-wrap p {
+  max-width: 60ch;
+}
+
 .site-header {
   position: sticky;
   top: 0;
@@ -110,6 +114,7 @@ button {
 .wordmark {
   display: inline-flex;
   align-items: center;
+  padding: 2px;
   color: inherit;
   text-decoration: none;
 }
@@ -173,6 +178,63 @@ button {
   background: var(--line);
   transform: translateY(-50%);
   content: "";
+}
+
+/* Acción de la nav: se comporta como un enlace pero abre un panel o una paleta. */
+.site-nav .nav-accion {
+  display: inline-flex;
+  align-items: center;
+  height: var(--header-h);
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: color .2s;
+}
+
+.site-nav .nav-accion:hover,
+.site-nav .nav-accion[aria-expanded="true"] {
+  color: var(--accent-hover);
+}
+
+/* Segundo árbol: la shell pone el contenedor y el consumidor, sus enlaces. */
+.site-arbol {
+  padding: 16px max(40px, calc((100% - 1180px) / 2));
+  background: var(--paper-deep);
+  border-bottom: 1px solid var(--line);
+}
+
+.site-arbol[hidden] {
+  display: none;
+}
+
+.site-arbol-cerrar {
+  display: none;
+}
+
+/* El árbol es una lista de navegación: sin viñeta ni sangría del navegador. */
+.site-arbol ul,
+.site-arbol ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-arbol a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.site-arbol a:hover {
+  color: var(--accent-hover);
 }
 
 .menu-toggle {
@@ -259,6 +321,9 @@ button {
 
 .site-footer > a:not(.wordmark) {
   justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .site-footer > span {
@@ -283,6 +348,26 @@ main > section[tabindex="-1"]:focus {
   }
   .site-header {
     padding-inline: 24px;
+  }
+  .site-arbol {
+    padding-inline: max(24px, calc((100% - 680px) / 2));
+  }
+  .site-arbol-cerrar {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 4px 0;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    color: var(--muted);
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .site-arbol-cerrar:hover {
+    color: var(--accent-hover);
   }
   .menu-toggle {
     display: flex;
@@ -329,12 +414,18 @@ main > section[tabindex="-1"]:focus {
     flex-direction: column;
   }
   html.menu-open {
-    overflow: hidden;
+    overflow: clip;
   }
   .site-nav a {
     height: auto;
     padding: 12px 0;
     border-bottom: 1px solid var(--line);
+  }
+  .site-nav .nav-accion {
+    height: auto;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
   }
   .site-nav a.is-active {
     color: var(--accent-hover);
@@ -376,6 +467,46 @@ main > section[tabindex="-1"]:focus {
   }
   .site-footer > span {
     justify-self: end;
+  }
+  .site-arbol {
+    padding-inline: 20px;
+  }
+}
+
+/* Sin JavaScript, la navegación y el árbol se leen enteros. */
+@media (scripting: none) {
+  .site-arbol[hidden] {
+    display: block;
+  }
+  .site-nav .nav-accion[data-abrir-arbol] {
+    display: none;
+  }
+  .site-arbol-cerrar {
+    display: none;
+  }
+}
+
+@media (max-width: 850px) and (scripting: none) {
+  html {
+    scroll-padding-top: 16px;
+  }
+  .menu-toggle {
+    display: none;
+  }
+  .site-header {
+    position: static;
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .site-nav {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    flex-basis: 100%;
+    height: auto;
+    padding: 0;
+    background: none;
+    border: 0;
   }
 }
 

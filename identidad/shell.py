@@ -7,7 +7,16 @@
         titulo="…",
         descripcion="…",
         canonical="https://…/",
-        nav=[("index.html#perfil", "Perfil"), {"grupo": "Proyectos"}, ("api.html", "API")],
+        nav=[
+            ("index.html#perfil", "Perfil"),
+            {"grupo": "Proyectos"},
+            ("api.html", "API"),
+            {"accion": "Buscar", "aria": "Buscar en el temario (Ctrl+K)",
+             "datos": {"abrir-busqueda": ""}},
+            {"accion": "Temario", "aria_controls": "arbol",
+             "datos": {"abrir-arbol": ""}},
+        ],
+        arbol={"id": "arbol", "etiqueta": "Temario", "html": "<ul>…</ul>"},
         actual="api.html",
         contenido=cuerpo,
     )
@@ -88,26 +97,84 @@ class Sitio:
     def nav_html(self, items, actual: str | None = None) -> str:
         lineas: list[str] = []
         grupo = False
+        pendiente: str | None = None
         for item in items:
             if isinstance(item, dict) and "grupo" in item:
                 if grupo:
                     lineas.append("        </div>")
-                etiqueta = item["grupo"]
+                    grupo = False
+                pendiente = item["grupo"]
+                continue
+            # Una acción no pertenece al grupo que agrupa enlaces: lo cierra y
+            # queda fuera, para no anunciarla dentro de «Recursos» o similar.
+            if isinstance(item, dict) and "accion" in item:
+                if grupo:
+                    lineas.append("        </div>")
+                    grupo = False
+                pendiente = None
+                lineas.append(self._accion_html(item, "        "))
+                continue
+            if pendiente is not None and not grupo:
                 lineas.append(
-                    f'        <div class="site-nav-group" role="group" aria-label="{etiqueta}">'
+                    f'        <div class="site-nav-group" role="group" aria-label="{pendiente}">'
                 )
                 grupo = True
-                continue
+            sangria = "          " if grupo else "        "
             href, etiqueta = item
             if actual and actual != "index.html" and href.startswith("#"):
                 href = f"index.html{href}"
             activo = ' class="is-active" aria-current="page"' if href == actual else ""
             href = self.absoluta(href)
-            sangria = "          " if grupo else "        "
             lineas.append(f'{sangria}<a href="{href}"{activo}>{etiqueta}</a>')
         if grupo:
             lineas.append("        </div>")
         return "\n".join(lineas)
+
+    def _accion_html(self, item: dict, sangria: str) -> str:
+        """Un botón de la nav: el consumidor lo engancha con sus `data-*`.
+
+        No es un enlace: abre un panel o una paleta y por eso se anuncia como
+        botón. `aria_controls` apunta al panel y `aria_expanded` empieza cerrado.
+        """
+        atributos = [
+            'type="button"',
+            f'class="{item.get("clase", "nav-accion")}"',
+        ]
+        if item.get("aria"):
+            atributos.append(f'aria-label="{item["aria"]}"')
+        if item.get("aria_controls"):
+            atributos.append(f'aria-controls="{item["aria_controls"]}"')
+            atributos.append(
+                f'aria-expanded="{str(bool(item.get("aria_expanded", False))).lower()}"'
+            )
+        for nombre, valor in item.get("datos", {}).items():
+            atributos.append(
+                f"data-{nombre}" if valor in (None, "") else f'data-{nombre}="{valor}"'
+            )
+        return f'{sangria}<button {" ".join(atributos)}>{item["accion"]}</button>'
+
+    def arbol_html(self, arbol) -> str:
+        """Segundo árbol de navegación: un `<nav>` propio que rellena el consumidor.
+
+        Se emite oculto por defecto; el botón de la nav lo abre con
+        `aria-controls` y `menu.js` se encarga de `hidden`, `aria-expanded` y del
+        foco. El consumidor solo aporta los enlaces del árbol.
+        """
+        if not arbol:
+            return ""
+        if isinstance(arbol, str):
+            return arbol
+        identificador = arbol.get("id", "arbol")
+        etiqueta = arbol.get("etiqueta", "Contenido")
+        clase = arbol.get("clase", "site-arbol")
+        oculto = " hidden" if arbol.get("oculto", True) else ""
+        return (
+            f'    <nav class="{clase}" id="{identificador}" aria-label="{etiqueta}"{oculto}>\n'
+            f'{arbol.get("html", "")}\n'
+            '      <button type="button" class="site-arbol-cerrar" data-cerrar-arbol'
+            f' aria-label="Cerrar {etiqueta}">Cerrar</button>\n'
+            "    </nav>"
+        )
 
     def og_meta(self, titulo: str, descripcion: str, canonical: str, tipo: str,
                 imagen: str = "", imagen_alt: str = "") -> str:
@@ -147,6 +214,7 @@ class Sitio:
         canonical = campos.pop("canonical", "")
         nav = campos.pop("nav", ())
         actual = campos.pop("actual", None)
+        arbol = campos.pop("arbol", None)
         imagen = campos.pop("imagen", "")
         imagen_alt = campos.pop("imagen_alt", "")
         tipo = campos.pop("og_tipo", "website")
@@ -169,6 +237,7 @@ class Sitio:
             ),
             "estilos": self.estilos_html(),
             "nav": self.nav_html(nav, actual),
+            "arbol": self.arbol_html(arbol),
             "contenido": contenido,
             "inicio": inicio,
             "arriba": arriba,
