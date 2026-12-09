@@ -43,6 +43,112 @@ class IdentidadTest(unittest.TestCase):
         self.comprobar(RAIZ / "identidad/ejemplo/build.py", "--check")
 
 
+class ShellNavTest(unittest.TestCase):
+    """Los puntos de extensión de la nav: acciones, segundo árbol y menú."""
+
+    def setUp(self) -> None:
+        sys.path.insert(0, str(RAIZ / "identidad"))
+        from shell import Sitio  # noqa: PLC0415
+
+        self.sitio = Sitio(perfil="local", recursos="")
+
+    def test_accion_sin_override_es_un_boton(self) -> None:
+        html = self.sitio.nav_html(
+            [{"accion": "Buscar", "datos": {"abrir-busqueda": ""}}]
+        )
+        self.assertIn('<button type="button" class="nav-accion"', html)
+        self.assertIn("data-abrir-busqueda", html)
+        self.assertIn(">Buscar</button>", html)
+        self.assertNotIn("<a ", html)
+        # Sin panel que controlar no se anuncia una expansión que no existe.
+        self.assertNotIn("aria-expanded", html)
+        self.assertNotIn("aria-controls", html)
+
+    def test_accion_enlaza_el_panel(self) -> None:
+        html = self.sitio.nav_html(
+            [
+                {
+                    "accion": "Temario",
+                    "aria": "Abrir el temario",
+                    "aria_controls": "arbol",
+                    "datos": {"abrir-arbol": ""},
+                }
+            ]
+        )
+        self.assertIn('aria-label="Abrir el temario"', html)
+        self.assertIn('aria-controls="arbol"', html)
+        self.assertIn('aria-expanded="false"', html)
+        self.assertIn("data-abrir-arbol", html)
+
+    def test_la_accion_no_hereda_el_grupo(self) -> None:
+        html = self.sitio.nav_html(
+            [
+                {"grupo": "Recursos"},
+                ("temario.html", "Temario"),
+                {"accion": "Buscar"},
+            ]
+        )
+        self.assertLess(html.index('aria-label="Recursos"'), html.index("Temario</a>"))
+        self.assertLess(html.index("Temario</a>"), html.index("</div>"))
+        # El grupo se cierra antes del botón: la acción queda fuera.
+        self.assertLess(html.index("</div>"), html.index("<button"))
+
+    def test_grupo_sin_enlaces_no_emite_caja(self) -> None:
+        html = self.sitio.nav_html(
+            [{"grupo": "Recursos"}, {"accion": "Buscar"}]
+        )
+        self.assertNotIn("site-nav-group", html)
+
+    def test_arbol_oculto_por_defecto(self) -> None:
+        html = self.sitio.arbol_html(
+            {"id": "arbol", "etiqueta": "Temario", "html": "<ul></ul>"}
+        )
+        self.assertIn('class="site-arbol"', html)
+        self.assertIn('id="arbol"', html)
+        self.assertIn('aria-label="Temario"', html)
+        self.assertIn(" hidden>", html)
+        self.assertIn("data-cerrar-arbol", html)
+
+    def test_sin_arbol_no_emite_nav(self) -> None:
+        self.assertEqual(self.sitio.arbol_html(None), "")
+
+    def test_pagina_coloca_el_arbol_tras_la_cabecera(self) -> None:
+        html = self.sitio.pagina(
+            titulo="Prueba",
+            contenido="<p>cuerpo</p>",
+            nav=[
+                {
+                    "accion": "Temario",
+                    "aria_controls": "arbol",
+                    "datos": {"abrir-arbol": ""},
+                }
+            ],
+            arbol={"id": "arbol", "html": "<ul></ul>"},
+        )
+        self.assertLess(html.index("</header>"), html.index('class="site-arbol"'))
+        self.assertLess(html.index('class="site-arbol"'), html.index("<main"))
+
+    def test_menu_js_declara_los_enganches_de_teclado(self) -> None:
+        """La fuente declara el contrato; el comportamiento se mide en la preview."""
+        js = (RAIZ / "identidad/menu.js").read_text(encoding="utf-8")
+        for pieza in (
+            '"Abrir menú"',
+            '"Cerrar menú"',
+            "data-abrir-arbol",
+            "data-cerrar-arbol",
+            "aria-controls",
+            "aria-expanded",
+            "hidden",
+            "sr-only",
+            '"Tab"',
+            "stopPropagation",
+            "offsetParent",
+            "is-open",
+            "cerrarMenu",
+        ):
+            self.assertIn(pieza, js)
+
+
 class IdentidadFalloTest(unittest.TestCase):
     def copiar(self, destino: Path) -> Path:
         paquete = destino / "identidad"
