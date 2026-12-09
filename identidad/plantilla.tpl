@@ -31,6 +31,7 @@
 {{nav}}
       </nav>
     </header>
+{{arbol}}
 
     <main id="contenido">
 {{contenido}}

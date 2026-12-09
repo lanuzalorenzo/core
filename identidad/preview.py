@@ -22,19 +22,21 @@ sys.path.insert(0, str(AQUI))
 from shell import Sitio  # noqa: E402  (mismo directorio)
 
 CONTENIDO = """\
-    <section id="perfil">
-      <h1>Lorenzo Lanuza</h1>
-      <p class="lead">Arquitectura de seguridad en la nube, DevSecOps y desarrollo .NET.</p>
-      <p>La cabecera, el pie y los botones son de la capa de identidad. Esta página
-      solo aporta contenido y comprueba que la plantilla se compone entera.</p>
-      <p><a class="button button-quiet" href="#contenido">Ver el contenido</a>
-      <span class="module-status status-validated">Validado</span></p>
-    </section>
-    <section id="contenido">
-      <h2>Qué prueba</h2>
-      <p>Que los marcadores se resuelven, que la navegación marca la página actual
-      y que los recursos apuntan a los archivos del paquete.</p>
-    </section>"""
+    <div class="section-wrap">
+      <section id="perfil">
+        <h1>Lorenzo Lanuza</h1>
+        <p class="lead">Arquitectura de seguridad en la nube, DevSecOps y desarrollo .NET.</p>
+        <p>La cabecera, el pie y los botones son de la capa de identidad. Esta página
+        solo aporta contenido y comprueba que la plantilla se compone entera.</p>
+        <p><a class="button button-quiet" href="#contenido">Ver el contenido</a>
+        <span class="module-status status-validated">Validado</span></p>
+      </section>
+      <section id="contenido">
+        <h2>Qué prueba</h2>
+        <p>Que los marcadores se resuelven, que la navegación tiene enlaces y acciones,
+        y que los recursos apuntan a los archivos del paquete.</p>
+      </section>
+    </div>"""
 
 
 def componer() -> str:
@@ -55,7 +57,19 @@ def componer() -> str:
             ("#perfil", "Perfil"),
             {"grupo": "Recursos"},
             ("#contenido", "Contenido"),
+            {"accion": "Temario", "aria_controls": "preview-temario",
+             "datos": {"abrir-arbol": ""}},
         ],
+        arbol={
+            "id": "preview-temario",
+            "etiqueta": "Temario de la preview",
+            "html": (
+                '      <ul>\n'
+                '        <li><a href="#perfil">Perfil</a></li>\n'
+                '        <li><a href="#contenido">Qué prueba</a></li>\n'
+                "      </ul>"
+            ),
+        },
         actual="index.html",
         inicio="#contenido",
         contenido=CONTENIDO,
@@ -68,6 +82,9 @@ def validar(html: str) -> list[str]:
     if "{{" in html:
         fallos.append("quedan marcadores sin resolver")
     for pieza in ("<header", "<nav", "<footer", "../identidad.css", "../marca-tile.svg", "../menu.js"):
+        if pieza not in html:
+            fallos.append(f"falta {pieza}")
+    for pieza in ('class="site-arbol"', "data-abrir-arbol"):
         if pieza not in html:
             fallos.append(f"falta {pieza}")
     return fallos
