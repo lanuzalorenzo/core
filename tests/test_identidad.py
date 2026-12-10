@@ -149,6 +149,52 @@ class ShellNavTest(unittest.TestCase):
             self.assertIn(pieza, js)
 
 
+class ShellMarcoTest(unittest.TestCase):
+    """El marco: contenido o cuerpo, inicio y puntos de extensión."""
+
+    def setUp(self) -> None:
+        sys.path.insert(0, str(RAIZ / "identidad"))
+        from shell import Sitio  # noqa: PLC0415
+
+        self.sitio = Sitio(perfil="publica", recursos="")
+
+    def test_contenido_se_envuelve_en_el_main(self) -> None:
+        html = self.sitio.pagina(titulo="T", contenido="<p>texto</p>")
+        self.assertIn('<main id="contenido">\n<p>texto</p>\n    </main>', html)
+
+    def test_cuerpo_sustituye_el_main_y_es_excluyente(self) -> None:
+        html = self.sitio.pagina(
+            titulo="T",
+            cuerpo='    <main id="contenido"><p>propio</p></main>',
+            inicio="/",
+        )
+        self.assertEqual(html.count("<main"), 1)
+        self.assertIn('<main id="contenido"><p>propio</p></main>', html)
+        with self.assertRaises(TypeError):
+            self.sitio.pagina(titulo="T", contenido="a", cuerpo="b")
+
+    def test_inicio_por_defecto_respeta_la_portada(self) -> None:
+        portada = self.sitio.pagina(titulo="T", contenido="x", actual="index.html")
+        self.assertIn('class="wordmark" href="#inicio"', portada)
+        detalle = self.sitio.pagina(titulo="T", contenido="x", actual="api.html")
+        self.assertIn('class="wordmark" href="index.html"', detalle)
+
+    def test_puntos_de_extension_se_colocan(self) -> None:
+        html = self.sitio.pagina(
+            titulo="T",
+            contenido="x",
+            head_extra='<meta name="extra" content="1">',
+            antes_cabecera='<div class="banda"></div>',
+            atributos_cuerpo=' class="propia"',
+            scripts='<script src="mio.js"></script>',
+        )
+        self.assertLess(html.index('name="extra"'), html.index("<header"))
+        self.assertLess(html.index("<body"), html.index('class="banda"'))
+        self.assertLess(html.index('class="banda"'), html.index("<header"))
+        self.assertIn('<body class="propia">', html)
+        self.assertLess(html.index("</footer>"), html.index('src="mio.js"'))
+
+
 class IdentidadFalloTest(unittest.TestCase):
     def copiar(self, destino: Path) -> Path:
         paquete = destino / "identidad"

@@ -1,0 +1,167 @@
+name: Sitio estático
+
+# Compone y publica un sitio estático con la capa de identidad de core. El
+# consumidor conserva su disparador, su concurrencia y sus permisos; aquí vive
+# la mecánica común: secretos, identidad, build, enlaces y Pages.
+
+on:
+  workflow_call:
+    inputs:
+      build:
+        description: Comando que construye y verifica el sitio.
+        required: true
+        type: string
+      version-file:
+        description: Fichero con la versión del paquete de identidad (X.Y.Z).
+        required: false
+        type: string
+        default: identidad.version
+      enlaces-skip:
+        description: Directorios del repositorio que no se revisan, separados por comas.
+        required: false
+        type: string
+        default: ""
+      enlaces-sitio:
+        description: Ruta del sitio generado sobre la que comprobar enlaces; vacío la omite.
+        required: false
+        type: string
+        default: ""
+      preparar:
+        description: Comando que prepara el directorio de publicación; vacío lo omite.
+        required: false
+        type: string
+        default: ""
+      publicar:
+        description: Directorio que se publica en Pages; vacío desactiva la publicación.
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Verificar y construir
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      artefacto: ${{ steps.subir.outputs.artifact_id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Escanear secretos
+        uses: lanuzalorenzo/core/actions/gitleaks@v1.10
+
+      - name: Resolver la versión de la identidad
+        id: identidad
+        env:
+          VERSION_FILE: ${{ inputs.version-file }}
+        run: |
+          if [ ! -f "$VERSION_FILE" ]; then
+            echo "no existe $VERSION_FILE con la versión del paquete" >&2
+            exit 1
+          fi
+          tag="identidad-v$(tr -d '[:space:]' < "$VERSION_FILE")"
+          if [[ ! "$tag" =~ ^identidad-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "versión inválida en $VERSION_FILE: $tag" >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Descargar la identidad
+        uses: lanuzalorenzo/core/actions/identidad@v1.10
+        with:
+          version: ${{ steps.identidad.outputs.tag }}
+          destino: _identidad
+
+      - name: Construir y verificar
+        env:
+          BUILD: ${{ inputs.build }}
+        run: bash -euo pipefail -c "$BUILD"
+
+      - name: Comprobar los enlaces del repositorio
+        uses: lanuzalorenzo/core/actions/check-links@v1.10
+        with:
+          root: .
+          skip: ${{ inputs.enlaces-skip }}
+
+      - name: Preparar la publicación
+        if: inputs.preparar != ''
+        env:
+          PREPARAR: ${{ inputs.preparar }}
+        run: bash -euo pipefail -c "$PREPARAR"
+
+      # Los enlaces se comprueban sobre el directorio ya preparado: se publica
+      # lo que acaba de verificar este job y no se reconstruye en el despliegue.
+      - name: Comprobar los enlaces del sitio generado
+        if: inputs.enlaces-sitio != ''
+        uses: lanuzalorenzo/core/actions/check-links@v1.10
+        with:
+          root: ${{ inputs.enlaces-sitio }}
+      - name: Guardar el artefacto del sitio
+        id: subir
+        if: inputs.publicar != ''
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ inputs.publicar }}
+
+  publicar:
+    name: Publicar en Pages
+    needs: [verificar]
+    if: >-
+      inputs.publicar != '' &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - name: Esperar el artefacto
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.verificar.outputs.artefacto }}
+        run: |
+          # El servicio de artefactos tarda unos segundos en exponer el recién
+          # subido; deploy-pages lo consulta de inmediato y, mientras no lo ve,
+          # falla con «No artifacts named github-pages». Sondeamos el id
+          # concreto que devolvió la subida, así un artefacto viejo no cuenta.
+          if [ -z "${ARTIFACT_ID}" ]; then
+            echo "la subida no devolvió artifact_id" >&2
+            exit 1
+          fi
+          for intento in $(seq 1 12); do
+            codigo=$(curl -sS -o /dev/null -w '%{http_code}' \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/${ARTIFACT_ID}")
+            case "${codigo}" in
+              200)
+                echo "artefacto ${ARTIFACT_ID} disponible"
+                exit 0
+                ;;
+              404|410)
+                echo "intento ${intento}: el artefacto ${ARTIFACT_ID} aún no aparece"
+                sleep 10
+                ;;
+              *)
+                echo "la API devolvió ${codigo} al consultar el artefacto ${ARTIFACT_ID}" >&2
+                exit 1
+                ;;
+            esac
+          done
+          echo "el artefacto ${ARTIFACT_ID} no aparece tras 120 s" >&2
+          exit 1
+
+      - name: Desplegar en Pages
+        id: despliegue
+        uses: actions/deploy-pages@v5

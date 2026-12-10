@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Descarga el paquete de identidad de core en la etiqueta fijada y comprueba
+# sus huellas. Se usa desde la acción compuesta `identidad` y desde los scripts
+# locales de los consumidores, con el mismo contrato.
+#
+#   VERSION=identidad-v2.2.0 DESTINO=_identidad REPO=lanuzalorenzo/core \
+#     bash identidad.sh
+#
+# Sale 0 si descarga y verifica; 1 si la etiqueta no existe, falta un archivo o
+# una huella no cuadra.
+
+set -euo pipefail
+
+VERSION="${INPUT_VERSION:-${VERSION:-}}"
+DESTINO="${INPUT_DESTINO:-${DESTINO:-_identidad}}"
+REPO="${INPUT_REPO:-${REPO:-lanuzalorenzo/core}}"
+RAIZ="${WORKSPACE:-$PWD}"
+
+if [[ ! "$VERSION" =~ ^identidad-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "identidad: versión inválida '$VERSION'; se espera identidad-vX.Y.Z" >&2
+  exit 1
+fi
+
+# Se descarga por el commit de la etiqueta y no por su nombre: raw.githubusercontent
+# cachea el 404 de una etiqueta recién creada para rutas sueltas. Si la etiqueta
+# es anotada, ls-remote devuelve el objeto tag; se prefiere su commit pelado.
+refs="$(git ls-remote --tags "https://github.com/$REPO" \
+  "refs/tags/$VERSION" "refs/tags/$VERSION^{}")"
+commit="$(printf '%s\n' "$refs" \
+  | sed -n 's/^\([0-9a-f]\{40\}\)[[:space:]]*refs\/tags\/.*\^{}$/\1/p' \
+  | head -n1)"
+if [ -z "$commit" ]; then
+  commit="$(printf '%s\n' "$refs" | awk 'NF {print $1; exit}')"
+fi
+if [ -z "$commit" ]; then
+  echo "identidad: la etiqueta $VERSION no existe en $REPO" >&2
+  exit 1
+fi
+
+base="https://raw.githubusercontent.com/$REPO/$commit/identidad"
+temporal="$(mktemp -d)"
+trampa() { rm -rf "$temporal"; }
+trap trampa EXIT
+
+for fichero in identidad.css plantilla.tpl shell.py menu.js marca-tile.svg SHA256SUMS VERSION LEEME.md; do
+  curl -sSfL --retry 3 --connect-timeout 10 --max-time 60 \
+    "$base/$fichero" -o "$temporal/$fichero" || {
+    echo "identidad: no se pudo descargar $fichero de $VERSION" >&2
+    exit 1
+  }
+done
+
+(cd "$temporal" && sha256sum -c SHA256SUMS --quiet) || {
+  echo "identidad: las huellas de $VERSION no cuadran" >&2
+  exit 1
+}
+
+# El destino no puede salir del workspace: `rm -rf` sobre una ruta arbitraria
+# del sistema borraría fuera del checkout.
+if [[ "$DESTINO" = /* ]]; then
+  echo "identidad: el destino debe ser relativo al workspace" >&2
+  exit 1
+fi
+raiz_real="$(cd "$RAIZ" && pwd)"
+destino="$(realpath -m -- "$raiz_real/$DESTINO")"
+case "$destino" in
+  "$raiz_real"/*) ;;
+  *)
+    echo "identidad: el destino $DESTINO queda fuera del workspace" >&2
+    exit 1
+    ;;
+esac
+rm -rf "$destino"
+mkdir -p "$(dirname "$destino")"
+mv "$temporal" "$destino"
+trap - EXIT
+
+echo "identidad: $VERSION instalada en $DESTINO"

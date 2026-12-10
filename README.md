@@ -4,7 +4,7 @@
 
 Automatización compartida de mis repositorios públicos: comprobaciones escritas una vez y llamadas desde cada CI. La lógica vive aquí; cada repositorio conserva su workflow de CI y sus permisos.
 
-> **Resumen (2026-11-25).** Once acciones (enlaces, .NET, Gitleaks, baseline de sshd, publicación de imagen, prueba de interfaz, SAST, escaneo, regla de rama, versión de plataforma y comprobación de línea base), dos workflows reutilizables que envuelven las dos primeras y la capa de identidad —CSS, plantilla, shell y menú— que consumen las webs. Versionado por etiqueta; los consumidores fijan la referencia.
+> **Resumen (2026-12-10).** Doce acciones (enlaces, .NET, Gitleaks, baseline de sshd, publicación de imagen, prueba de interfaz, SAST, escaneo, regla de rama, versión de plataforma, comprobación de línea base e identidad), tres workflows reutilizables —compilación .NET, comprobaciones y sitio estático— y la capa de identidad —CSS, plantilla, shell y menú— que consumen las webs. Versionado por etiqueta; los consumidores fijan la referencia.
 
 ## Acciones
 
@@ -271,7 +271,56 @@ python3 actions/check-platform/check_platform.py .
 python3 actions/check-platform/check_platform.py tests/fixtures/plataforma/broken   # debe salir 1
 ```
 
+### `identidad`
+
+Descarga el paquete de identidad de la etiqueta fijada, lo deja en `_identidad/` —o en el directorio que se indique— y comprueba sus huellas. El consumidor ignora ese directorio en Git.
+
+```yaml
+- uses: lanuzalorenzo/core/actions/identidad@v1.10
+  with:
+    version: identidad-v2.2.0
+    destino: _identidad
+```
+
+| Entrada | Por defecto | Qué hace |
+|---|---|---|
+| `version` | obligatorio | Etiqueta del paquete, `identidad-vX.Y.Z`. |
+| `destino` | `_identidad` | Directorio de destino, relativo al workspace. |
+| `repo` | `lanuzalorenzo/core` | Repositorio dueño del paquete. |
+
+La etiqueta no puede moverse: una versión publica un contenido. La misma descarga se hace en local con el script del consumidor, que lee su `identidad.version` y antepone `identidad-v`.
+
 ## Workflows
+
+### `sitio-estatico.yml`
+
+Compone y publica un sitio estático: escanea secretos, descarga la identidad, ejecuta el build del consumidor, comprueba enlaces y sube el directorio publicado a Pages. El consumidor conserva su disparador, su concurrencia y sus permisos.
+
+```yaml
+jobs:
+  sitio:
+    uses: lanuzalorenzo/core/.github/workflows/sitio-estatico.yml@v1.10
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      build: python3 scripts/build.py --check
+      enlaces-skip: src
+      enlaces-sitio: _site
+      preparar: bash scripts/preparar-sitio.sh
+      publicar: _site
+```
+
+| Entrada | Por defecto | Qué hace |
+|---|---|---|
+| `build` | obligatorio | Comando que construye y verifica el sitio. |
+| `version-file` | `identidad.version` | Fichero con la versión `X.Y.Z` del paquete. |
+| `enlaces-skip` | vacío | Directorios del repositorio que no se revisan. |
+| `enlaces-sitio` | vacío | Ruta del sitio generado sobre la que comprobar enlaces. |
+| `preparar` | vacío | Comando que prepara el directorio de publicación. |
+| `publicar` | vacío | Directorio que se publica; vacío desactiva Pages. |
 
 ### `checks.yml`
 
@@ -307,7 +356,7 @@ Las tareas de seguridad que dependen del código, del umbral o de los permisos d
 
 ## Identidad
 
-La cabecera, el pie, la navegación, los botones y los tokens de la marca viven en [`identidad/`](identidad/LEEME.md). Una web la consume copiando el paquete a `_identidad/` y comprobando sus huellas; no rehace la cabecera ni mantiene una copia con cambios. La preview compone una página con la propia plantilla:
+La cabecera, el pie, la navegación, los botones y los tokens de la marca viven en [`identidad/`](identidad/LEEME.md). Una web no guarda el paquete en Git: la acción `identidad` lo descarga en `_identidad/` desde la etiqueta fijada y comprueba sus huellas. El workflow `sitio-estatico.yml` reúne el alta de esa identidad, el build, los enlaces y la publicación en Pages; el consumidor solo aporta su comando de construcción y su directorio publicado. La preview compone una página con la propia plantilla:
 
 ```bash
 python3 identidad/verificar.py
@@ -351,8 +400,8 @@ El workflow `selftest.yml` repite las comprobaciones de enlaces sobre el reposit
 
 ## Versionado
 
-- `v1.9` añade `check-linea-base` y está publicada; `comicteca` y `shared-dotnet` ya la fijan. `v1.8` añade `check-platform`; `v1.7` añade `regla-rama` y `load` en `container-publish`; `v1.6` añade `sast` y `scan` sobre `v1.5`, que añade `browser-e2e`; `v1.4` y anteriores siguen publicadas. Los consumidores fijan una etiqueta y Dependabot la sube; para fijar por seguridad, usa el SHA del commit.
-- La capa de identidad usa su propia serie, `identidad-vX.Y.Z`; entra con `identidad-v2.0.0` y el cambio de acciones de nav y segundo árbol abre `identidad-v2.1.0`, que se etiqueta al fusionar. No comparte la serie `v1.x` de las acciones ni la bloquea: un cambio incompatible de la capa sube su mayor, no el de las acciones.
+- `v1.10` añade la acción `identidad` y el workflow `sitio-estatico`; `v1.9` añade `check-linea-base`; `v1.8`, `check-platform`; `v1.7`, `regla-rama` y `load` en `container-publish`; `v1.6`, `sast` y `scan`; `v1.5`, `browser-e2e`. Los consumidores fijan una etiqueta y Dependabot la sube; para fijar por seguridad, usa el SHA del commit.
+- La capa de identidad usa su propia serie, `identidad-vX.Y.Z`. `identidad-v2.2.0` añade el marco de página (`.frame`), los puntos de extensión de la plantilla —`cuerpo`, `head_extra`, `antes_cabecera`, `atributos_cuerpo` y `scripts`— y la nav que aporta el consumidor; `identidad-v2.1.0` añadió las acciones de nav y el segundo árbol, y `identidad-v2.0.0` la trajo desde la web. No comparte la serie `v1.x` de las acciones ni la bloquea: un cambio incompatible de la capa sube su mayor, no el de las acciones.
 - Un cambio incompatible abre `v2`; no se mueve una etiqueta publicada.
 
 Licencia: MIT.

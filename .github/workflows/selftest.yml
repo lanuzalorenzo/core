@@ -275,6 +275,32 @@ jobs:
       - name: El contrato de la capa se mantiene
         run: python3 tests/test_identidad.py
 
+      - name: La acción descarga una etiqueta publicada
+        uses: ./actions/identidad
+        with:
+          version: identidad-v2.1.0
+          destino: paquete-ci
+
+      - name: La descarga se puede consumir
+        run: |
+          test -f paquete-ci/identidad.css
+          (cd paquete-ci && sha256sum -c SHA256SUMS --quiet)
+
+      - name: Una etiqueta inexistente falla
+        id: inexistente
+        continue-on-error: true
+        uses: ./actions/identidad
+        with:
+          version: identidad-v0.0.0
+          destino: paquete-fallido
+
+      - name: Exigir el fallo de la etiqueta inexistente
+        run: |
+          if [[ "${{ steps.inexistente.outcome }}" != "failure" ]]; then
+            echo "Se esperaba el fallo de identidad-v0.0.0 y el paso terminó en '${{ steps.inexistente.outcome }}'."
+            exit 1
+          fi
+
   secret-scanning:
     name: Detección de secretos (historial completo)
     runs-on: ubuntu-latest

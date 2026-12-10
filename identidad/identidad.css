@@ -1,5 +1,5 @@
 /* Capa de identidad · core
-   Versión 2.1.0. Archivo del paquete: se cambia aquí, se sube VERSION y se
+   Versión 2.2.0. Archivo del paquete: se cambia aquí, se sube VERSION y se
    regeneran las huellas con identidad/verificar.py --update. */
 
 :root {
@@ -23,6 +23,8 @@
   --serif: Georgia, "Times New Roman", serif;
   --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
   --header-h: 78px;
+  /* Ancho del marco: crece con la ventana hasta 1440 px. */
+  --frame: 1440px;
 }
 
 * {
@@ -93,6 +95,13 @@ button {
   margin-inline: auto;
 }
 
+/* Marco de página: ancho y márgenes comunes a todas las webs. Cada una coloca
+   su contenido dentro; el reparto interno es suyo. */
+.frame {
+  width: min(var(--frame), calc(100% - 80px));
+  margin-inline: auto;
+}
+
 .section-wrap p {
   max-width: 60ch;
 }
@@ -105,7 +114,7 @@ button {
   align-items: center;
   justify-content: space-between;
   height: var(--header-h);
-  padding: 0 max(40px, calc((100% - 1180px) / 2));
+  padding: 0 max(40px, calc((100% - var(--frame)) / 2));
   background: color-mix(in srgb, var(--paper) 92%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
   backdrop-filter: blur(14px);
@@ -178,6 +187,14 @@ button {
   background: var(--line);
   transform: translateY(-50%);
   content: "";
+}
+
+.site-nav-group:first-child {
+  padding-left: 0;
+}
+
+.site-nav-group:first-child::before {
+  content: none;
 }
 
 /* Acción de la nav: se comporta como un enlace pero abre un panel o una paleta. */
@@ -305,12 +322,17 @@ button {
 
 .site-footer {
   display: grid;
-  grid-template-columns: 1fr 2fr 1fr 1fr;
+  grid-template-columns: 1fr 2fr 1fr;
   align-items: center;
   gap: 20px;
   min-height: 82px;
-  padding: 0 max(40px, calc((100% - 1180px) / 2));
+  padding: 0 max(40px, calc((100% - var(--frame)) / 2));
   border-top: 1px solid var(--line);
+}
+
+/* Con el enlace al código, el pie gana una columna; sin él se queda en tres. */
+.site-footer:has(> a[target="_blank"]) {
+  grid-template-columns: 1fr 2fr 1fr 1fr;
 }
 
 .site-footer > a:not(.wordmark), .site-footer > span {
@@ -345,6 +367,9 @@ main > section[tabindex="-1"]:focus {
   }
   .section-wrap {
     width: min(100% - 48px, 680px);
+  }
+  .frame {
+    width: calc(100% - 48px);
   }
   .site-header {
     padding-inline: 24px;
@@ -451,7 +476,8 @@ main > section[tabindex="-1"]:focus {
   html {
     scroll-padding-top: 72px;
   }
-  .section-wrap {
+  .section-wrap,
+  .frame {
     width: calc(100% - 40px);
   }
   .site-header {
@@ -540,7 +566,8 @@ main > section[tabindex="-1"]:focus {
   .skip-link, .site-header, .site-footer {
     display: none !important;
   }
-  .section-wrap {
+  .section-wrap,
+  .frame {
     width: 100%;
   }
   a {

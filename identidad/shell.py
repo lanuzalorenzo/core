@@ -21,6 +21,10 @@
         contenido=cuerpo,
     )
 
+Un consumidor con layout propio pasa `cuerpo` en lugar de `contenido` y añade
+`head_extra`, `antes_cabecera`, `atributos_cuerpo` y `scripts`: los puntos de
+extensión del marco, no una copia de la plantilla.
+
 Solo biblioteca estándar. El perfil decide qué se emite: `publica` lleva datos
 para compartir y enlace al código; `local` no los lleva y se declara `noindex`.
 """
@@ -123,12 +127,28 @@ class Sitio:
             href, etiqueta = item
             if actual and actual != "index.html" and href.startswith("#"):
                 href = f"index.html{href}"
-            activo = ' class="is-active" aria-current="page"' if href == actual else ""
+            activo = (
+                ' class="is-active" aria-current="page"'
+                if self._es_actual(href, actual)
+                else ""
+            )
             href = self.absoluta(href)
             lineas.append(f'{sangria}<a href="{href}"{activo}>{etiqueta}</a>')
         if grupo:
             lineas.append("        </div>")
         return "\n".join(lineas)
+
+    @staticmethod
+    def _es_actual(href: str, actual: str | None) -> bool:
+        """Marca la sección actual aunque el enlace sea absoluto o lleve ancla."""
+        if not actual:
+            return False
+        if href == actual:
+            return True
+        ruta = href.split("#", 1)[0].split("?", 1)[0]
+        if actual == "index.html" and ruta in ("", "/"):
+            return True
+        return bool(ruta) and (ruta == actual or ruta.endswith("/" + actual))
 
     def _accion_html(self, item: dict, sangria: str) -> str:
         """Un botón de la nav: el consumidor lo engancha con sus `data-*`.
@@ -205,11 +225,18 @@ class Sitio:
 
     # ── Página ────────────────────────────────────────────────────────
     def pagina(self, **campos) -> str:
-        if "titulo" not in campos or "contenido" not in campos:
-            raise TypeError("pagina() necesita al menos `titulo` y `contenido`")
+        if "titulo" not in campos or not ("contenido" in campos or "cuerpo" in campos):
+            raise TypeError("pagina() necesita `titulo` y `contenido` o `cuerpo`")
 
         titulo = campos.pop("titulo")
-        contenido = campos.pop("contenido")
+        contenido = campos.pop("contenido", None)
+        cuerpo = campos.pop("cuerpo", None)
+        if contenido is not None and cuerpo is not None:
+            raise TypeError("pagina() acepta `contenido` o `cuerpo`, no los dos")
+        if cuerpo is None:
+            if contenido is None:
+                raise TypeError("pagina() necesita `contenido` o `cuerpo`")
+            cuerpo = f'    <main id="contenido">\n{contenido}\n    </main>'
         descripcion = campos.pop("descripcion", "")
         canonical = campos.pop("canonical", "")
         nav = campos.pop("nav", ())
@@ -218,6 +245,8 @@ class Sitio:
         imagen = campos.pop("imagen", "")
         imagen_alt = campos.pop("imagen_alt", "")
         tipo = campos.pop("og_tipo", "website")
+        # Sin `inicio`, la marca vuelve a la portada del propio sitio. Quien
+        # viva en la raíz del dominio o quiera otro destino lo pasa explícito.
         if "inicio" in campos:
             inicio = campos.pop("inicio")
         elif actual in (None, "index.html"):
@@ -225,6 +254,15 @@ class Sitio:
         else:
             inicio = f"{self.raiz}index.html"
         arriba = campos.pop("arriba", "#contenido")
+        head_extra = campos.pop("head_extra", "")
+        scripts = campos.pop("scripts", "")
+        atributos_cuerpo = campos.pop("atributos_cuerpo", "")
+        antes_cabecera = campos.pop("antes_cabecera", "")
+        marca_svg = campos.pop("marca_svg", self._recurso("marca-tile.svg"))
+        menu_js = campos.pop(
+            "menu_js",
+            self._recurso("menu.js") + (f"?v={self.version}" if self.version else ""),
+        )
 
         relleno = {
             "titulo": titulo,
@@ -238,11 +276,15 @@ class Sitio:
             "estilos": self.estilos_html(),
             "nav": self.nav_html(nav, actual),
             "arbol": self.arbol_html(arbol),
-            "contenido": contenido,
+            "cuerpo": cuerpo,
             "inicio": inicio,
             "arriba": arriba,
-            "marca_svg": self._recurso("marca-tile.svg"),
-            "menu_js": self._recurso("menu.js") + (f"?v={self.version}" if self.version else ""),
+            "head_extra": head_extra,
+            "scripts": scripts,
+            "atributos_cuerpo": atributos_cuerpo,
+            "antes_cabecera": antes_cabecera,
+            "marca_svg": marca_svg,
+            "menu_js": menu_js,
             "repo": self.repo if self.perfil == "publica" else "",
             "pie_nota": self.nota,
         }

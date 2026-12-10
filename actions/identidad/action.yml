@@ -1,0 +1,25 @@
+name: Descargar la capa de identidad
+description: Descarga el paquete de identidad fijado por etiqueta y comprueba sus huellas.
+inputs:
+  version:
+    description: Etiqueta del paquete, con el formato identidad-vX.Y.Z.
+    required: true
+  destino:
+    description: Directorio de destino, relativo al workspace.
+    required: false
+    default: "_identidad"
+  repo:
+    description: Repositorio público dueño del paquete.
+    required: false
+    default: lanuzalorenzo/core
+runs:
+  using: composite
+  steps:
+    - name: Descargar y verificar
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_DESTINO: ${{ inputs.destino }}
+        INPUT_REPO: ${{ inputs.repo }}
+        WORKSPACE: ${{ github.workspace }}
+      run: bash "${{ github.action_path }}/identidad.sh"
