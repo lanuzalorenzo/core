@@ -6,7 +6,7 @@
 
 Comprueba cuatro cosas: que la versión de `VERSION` es semver y aparece en la
 cabecera de `identidad.css`, que las huellas de `SHA256SUMS` corresponden a los
-cinco archivos que consume una web, que la preview se compone sin marcadores
+siete archivos que consume una web, que la preview se compone sin marcadores
 pendientes y que el contenido no cambia sin subir la versión: compara con la
 última etiqueta `identidad-v*` y falla si el manifiesto difiere con la misma
 versión. En `--update`, el guardián se aplica antes de escribir `SHA256SUMS`, de
@@ -26,7 +26,15 @@ from pathlib import Path
 PAQUETE = Path(__file__).resolve().parent
 
 # Lo que consume una web: si cambia un byte, sube la versión.
-MANIFIESTO = ("identidad.css", "plantilla.tpl", "shell.py", "menu.js", "marca-tile.svg")
+MANIFIESTO = (
+    "identidad.css",
+    "plantilla.tpl",
+    "shell.py",
+    "menu.js",
+    "marca-tile.svg",
+    "LEEME.md",
+    "VERSION",
+)
 
 
 def huella(ruta: Path) -> str:
