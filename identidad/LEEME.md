@@ -15,7 +15,7 @@ la fuente.
 | `shell.py` | Compone una página con la plantilla: perfiles, nav, acciones, segundo árbol, metadatos y comprobación de marcadores |
 | `menu.js` | Abre y cierra el menú en móvil y el segundo árbol; rótulo, foco y trampa de Tab; sin dependencias |
 | `marca-tile.svg` | La baldosa de la marca, la misma que sirve la web |
-| `SHA256SUMS` | Huellas de los cinco archivos anteriores |
+| `SHA256SUMS` | Huellas del resto del paquete (todo menos las herramientas de preview) |
 | `VERSION` | Versión del paquete; `identidad.css` la declara en su cabecera |
 | `preview.py` | Compone `preview/index.html` con la plantilla y los recursos del propio paquete |
 | `verificar.py` | Comprueba versión, huellas y preview; `--update` reescribe las huellas |
@@ -85,26 +85,52 @@ Una web publicada usa `publica`. Un visor que solo escucha en `127.0.0.1` usa
 
 ## Cómo se consume
 
-El paquete se copia a `_identidad/` y se comprueba con las huellas. La copia es
-la distribución, no una edición: si un archivo cambia, se sube la versión del
-paquete y se actualiza la copia. La etiqueta se crea al fusionar el cambio en
-`main`; mientras no exista, el consumo queda **Pendiente**, no verde. El ejemplo
-copia a `salida/_identidad/` solo los tres recursos que sirve la página; el
-paquete completo, con `VERSION` y `SHA256SUMS`, se copia igual para comprobar
-las huellas.
+El consumidor fija una etiqueta y no guarda el paquete en Git. La acción
+`identidad` de `core` lo descarga en `_identidad/`, comprueba `SHA256SUMS` y
+falla si una huella no cuadra; el directorio se ignora en `.gitignore` y se
+genera igual en local con el script del consumidor:
 
-```bash
-base=https://raw.githubusercontent.com/lanuzalorenzo/core/identidad-v2.1.0/identidad
-mkdir -p _identidad
-for f in identidad.css plantilla.tpl shell.py menu.js marca-tile.svg SHA256SUMS VERSION; do
-  curl -sSfL "$base/$f" -o "_identidad/$f"
-done
+```yaml
+- uses: lanuzalorenzo/core/actions/identidad@v1.10
+  with:
+    version: identidad-v2.2.0
+    destino: _identidad
 ```
+
+La copia es la distribución, no una edición: si un archivo cambia, se sube la
+versión del paquete. La etiqueta se crea al fusionar el cambio en `main`;
+mientras no exista, el consumo queda **Pendiente**, no verde. El ejemplo copia a
+`salida/_identidad/` solo los tres recursos que sirve la página; el paquete
+completo, con `VERSION` y `SHA256SUMS`, se descarga igual para comprobar las
+huellas.
+
+## Puntos de extensión
+
+El consumidor aporta sus datos y su reparto; no reescribe la plantilla. Además
+de `titulo`, `descripcion`, `canonical` y `nav`:
+
+| Campo | Qué hace |
+|---|---|
+| `contenido` | Se envuelve en `<main id="contenido">` dentro del marco |
+| `cuerpo` | Sustituye el `<main>` completo cuando la web tiene su propio reparto; es excluyente con `contenido` y debe incluir un `<main id="contenido">` para el enlace de salto y `arriba` |
+| `head_extra` | Metadatos y enlaces propios, antes de los estilos |
+| `antes_cabecera` | Banda o aviso justo después del enlace de salto |
+| `atributos_cuerpo` | Atributos del `<body>` (`class`, `data-*`) |
+| `scripts` | Scripts propios al final del documento |
+| `marca_svg` | Ruta de la baldosa si la web sirve la suya |
+| `menu_js` | `""` desactiva el guion del paquete cuando la web ya lo aporta |
+| `arbol` | Segundo árbol: `id`, `etiqueta` y `html` |
+| `repo` | Enlace «Código de esta web» en el pie; se pasa al construir el `Sitio` |
+
+La nav es del consumidor: el paquete no lleva una lista fija. Un enlace es
+`(href, etiqueta)`; `{"grupo": "…"}` abre un grupo y `{"accion": …}` emite un
+botón que el consumidor engancha con `data-*`. `actual` marca la sección, también
+si el enlace es absoluto.
 
 ## Versión
 
-`identidad.css` y `VERSION` dicen lo mismo. Cualquier cambio en uno de los cinco
-archivos que consume la web sube la versión; la etiqueta `identidad-vX.Y.Z` no se
+`identidad.css` y `VERSION` dicen lo mismo. Cualquier cambio en el paquete
+sube la versión; la etiqueta `identidad-vX.Y.Z` no se
 mueve después de publicada. Un cambio incompatible —un marcador obligatorio nuevo,
 un perfil retirado o un cambio de estructura de la plantilla— sube el mayor. Un
 marcador opcional que `shell.py` resuelve solo, como `{{arbol}}`, entra en el
