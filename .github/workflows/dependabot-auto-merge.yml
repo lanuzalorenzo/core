@@ -40,14 +40,18 @@ jobs:
           if gh pr merge "$PR" --auto --squash; then
             exit 0
           fi
-          # Sin auto-merge nativo (repo privado sin plan de pago): se espera
-          # a que el CI complete y se fusiona el mismo commit validado.
-          for _ in $(seq 1 60); do
-            total=$(gh pr view "$PR" --json statusCheckRollup -q '.statusCheckRollup | length')
-            [ "$total" -gt 0 ] && break
-            sleep 10
-          done
+          # Si no se pudo activar la fusión automática: se espera solo a los
+          # checks obligatorios —nunca al de este job, que se esperaría a sí
+          # mismo— y se fusiona el mismo commit validado. Los checks no
+          # obligatorios no bloquean este camino porque el ruleset de main
+          # solo exige los tres obligatorios: el comportamiento es intencional.
+          #
+          # Los checks del PR los crean otros workflows en el commit de cabeza,
+          # así que al arrancar este job puede que aún no existan; `gh pr checks`
+          # no espera si no encuentra ninguno. La pausa los deja registrarse.
+          # El SHA se lee antes de esperar para que --match-head-commit fusione
+          # exactamente el commit que se validó.
           sleep 20
-          gh pr checks "$PR" --watch --interval 15
           sha=$(gh pr view "$PR" --json headRefOid -q .headRefOid)
+          gh pr checks "$PR" --watch --required --interval 15
           gh pr merge "$PR" --squash --delete-branch --match-head-commit "$sha"
