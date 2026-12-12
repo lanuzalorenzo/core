@@ -82,6 +82,31 @@ Los comandos exactos son los que declare el `AGENTS.md` del repositorio generado
 
 Un repositorio público nace con `main` protegida, rama y pull request, checks obligatorios y Dependabot con auto-merge de parche y minor. La línea base completa —Gitleaks sobre el historial, permisos mínimos, auto-merge— es la misma que exige la [guía de publicación](publicar-un-repositorio.md) y no se repite aquí.
 
+Desde el 2026-12-02 GitHub bloquea en repositorios públicos los workflows con `pull_request_target` mientras una política de eventos no lo permita ([cambio de GitHub](https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)). El run falla en el arranque, con un `startup_failure` de 0 s, aunque el YAML sea correcto. El auto-merge de Dependabot usa ese evento porque solo así recibe un token de escritura y los secretos, de modo que el repositorio necesita la política activa antes de abrir su primera PR de Dependabot. Se crea una vez y deja el evento limitado al workflow del auto-merge:
+
+```bash
+gh api --method POST repos/OWNER/REPO/actions/policies --input - <<'JSON'
+{
+  "name": "Allow pull_request_target for dependabot auto-merge",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": {
+      "include": [".github/workflows/dependabot-auto-merge.yml"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "restrict_action_events",
+      "parameters": {"allowed_events": ["pull_request_target"]}
+    }
+  ]
+}
+JSON
+```
+
+Se comprueba con `gh api repos/OWNER/REPO/actions/policies`: la política `Allow pull_request_target for dependabot auto-merge` aparece con `enforcement: active`. Sin ella el job de auto-merge no arranca; no es un fallo del CI del repositorio. La política se comprobó sobre los repositorios públicos existentes el 2026-12-12; este runbook sigue sin ejecutarse de principio a fin.
+
 La regla de rama no se configura a mano: se aplica con la acción `regla-rama` de `core`, que crea el ruleset `main` con pull request, los checks en estricto, historial lineal, sin borrado, sin force push y solo squash. Se le pasan los checks del repositorio, que son los únicos que cambian:
 
 ```yaml
@@ -113,6 +138,7 @@ Una plantilla que se genera y compila en local no demuestra que su CI funcione: 
 - [ ] El CI llama a las acciones de `core` por etiqueta y conserva lo que depende de su política.
 - [ ] `AGENTS.md` describe la estructura y la verificación reales.
 - [ ] Dependabot cubre todos los ecosistemas presentes y GitHub Actions.
+- [ ] La política de eventos permite `pull_request_target` para `.github/workflows/dependabot-auto-merge.yml`.
 - [ ] Gitleaks limpio sobre el historial completo.
 - [ ] `main` protegida con rama, pull request y checks obligatorios, aplicada con `regla-rama` y comprobada con `--listar`.
 - [ ] El estado declarado coincide con lo ejecutado.
