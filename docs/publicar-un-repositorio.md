@@ -4,7 +4,7 @@
 >
 > **Qué resuelve:** el orden de los pasos y las comprobaciones mínimas. No sustituye al criterio del propietario ni es asesoramiento legal.
 >
-> **Estado:** Validado (2026-11-11); actualizado (2026-11-25) con la sección `## Línea base` y `check-linea-base`, sin reejecutar la apertura. Se siguió en la apertura de Comicteca; el CI [43091975270](https://github.com/lanuzalorenzo/comicteca/actions/runs/43091975270) repitió el escaneo sobre el historial completo. No avala aperturas futuras: cada una se comprueba y se fecha por separado.
+> **Estado:** Validado (2026-11-11). Se siguió en la apertura de Comicteca; el CI [43091975270](https://github.com/lanuzalorenzo/comicteca/actions/runs/43091975270) repitió el escaneo sobre el historial completo. No avala aperturas futuras: cada una se comprueba y se fecha por separado.
 
 Abrir un repositorio es como abrir las cortinas de una casa: todo lo que estaba dentro se ve, incluido lo que se guardó en un cajón y se olvidó. La diferencia es que aquí se puede limpiar antes. El orden importa: primero se limpia, después se abre y al final se cierra con llave.
 
@@ -39,6 +39,7 @@ Todo repositorio público cumple, como mínimo:
 
 - Gitleaks sobre el historial completo en CI.
 - Dependabot para cada ecosistema presente y para las acciones, con «Allow auto-merge» y auto-merge de parche y minor cuando los checks obligatorios de la rama principal pasan.
+- Una política de eventos activa que permita `pull_request_target` a `.github/workflows/dependabot-auto-merge.yml`: desde el 2026-12-02 GitHub bloquea ese evento en repos públicos sin ella y el auto-merge no arranca ([cambio de GitHub](https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)).
 - Permisos mínimos en cada workflow: `contents: read` por defecto y escritura solo en el job que la necesita, sin `write-all`.
 - La rama principal con pull request, checks obligatorios y rama actualizada.
 - Comprobación de enlaces internos si hay documentación.
@@ -47,7 +48,7 @@ Todo repositorio público cumple, como mínimo:
 - Análisis estático, infraestructura y contenedor cuando el repositorio los necesite.
 - **Secretos de Actions:** revisa que ningún workflow lleve valores escritos en el YAML. Los secretos guardados no se publican, pero el archivo sí se ve.
 
-La línea base se declara en la sección `## Línea base` del `AGENTS.md`, con una fila por control (`Id`, `Estado`, `Evidencia`) o una viñeta con el control en negrita. La acción `check-linea-base` de `core` lee esa sección y los workflows y avisa de lo que falta; una fila `Validado` necesita una evidencia localizable, como un `run`, un `PR` o una ruta.
+La política de eventos se añadió el 2026-12-12: está comprobada en los repositorios públicos existentes, pero no se ha repetido una apertura con ella; esa parte queda en Diseño hasta la próxima. La línea base se declara en la sección `## Línea base` del `AGENTS.md`, con una fila por control (`Id`, `Estado`, `Evidencia`) o una viñeta con el control en negrita. La acción `check-linea-base` de `core` lee esa sección y los workflows y avisa de lo que falta; una fila `Validado` necesita una evidencia localizable, como un `run`, un `PR` o una ruta.
 
 Las acciones compartidas de [`lanuzalorenzo/core`](https://github.com/lanuzalorenzo/core) cubren enlaces, Gitleaks, .NET, baseline de sshd, publicación de imagen, interfaz, SAST, escaneo y comprobación de línea base. Lo que falte se resuelve en la plataforma, no copiando pasos.
 
@@ -73,6 +74,7 @@ Las acciones compartidas de [`lanuzalorenzo/core`](https://github.com/lanuzalore
 - [ ] README con qué es, cómo se arranca y estado; sin enlaces privados.
 - [ ] Metadatos y descripción listos.
 - [ ] Línea base cumplida: Gitleaks, Dependabot, permisos, checks y auditoría de dependencias.
+- [ ] La política de eventos permite `pull_request_target` para `.github/workflows/dependabot-auto-merge.yml`.
 - [ ] Visibilidad cambiada.
 - [ ] Rama principal protegida con los checks del CI, aplicada con `regla-rama` y sin bypass.
 - [ ] Funciones de seguridad activadas.
