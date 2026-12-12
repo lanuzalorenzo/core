@@ -7,7 +7,8 @@
 #
 # Imprime la etiqueta mayor por versión —no alfabética— y sale 0. Si la entrada
 # no trae ninguna `identidad-vX.Y.Z` válida, sale 1 sin imprimir nada. Ignora
-# las líneas `^{}` que acompañan a las etiquetas anotadas.
+# las líneas `^{}` que acompañan a las etiquetas anotadas. Requiere GNU sort
+# (`sort -V`), disponible en Linux y en los runners de Actions.
 
 set -euo pipefail
 
