@@ -273,18 +273,35 @@ jobs:
           fetch-depth: 0
 
       - name: El contrato de la capa se mantiene
-        run: python3 tests/test_identidad.py
+        run: |
+          python3 tests/test_identidad.py
+          python3 tests/test_ultima_etiqueta.py
 
-      - name: La acción descarga una etiqueta publicada
+      - name: La acción descarga la última etiqueta publicada
         uses: ./actions/identidad
         with:
-          version: identidad-v2.1.0
+          version: identidad-v2.2.0
           destino: paquete-ci
 
       - name: La descarga se puede consumir
         run: |
           test -f paquete-ci/identidad.css
           (cd paquete-ci && sha256sum -c SHA256SUMS --quiet)
+
+      - name: Una etiqueta anterior falla por estar desactualizada
+        id: desactualizada
+        continue-on-error: true
+        uses: ./actions/identidad
+        with:
+          version: identidad-v2.1.0
+          destino: paquete-desactualizado
+
+      - name: Exigir el fallo de la etiqueta desactualizada
+        run: |
+          if [[ "${{ steps.desactualizada.outcome }}" != "failure" ]]; then
+            echo "Se esperaba el fallo de identidad-v2.1.0 por estar desactualizada y el paso terminó en '${{ steps.desactualizada.outcome }}'."
+            exit 1
+          fi
 
       - name: Una etiqueta inexistente falla
         id: inexistente
