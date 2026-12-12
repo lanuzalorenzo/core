@@ -273,7 +273,7 @@ python3 actions/check-platform/check_platform.py tests/fixtures/plataforma/broke
 
 ### `identidad`
 
-Descarga el paquete de identidad de la etiqueta fijada, lo deja en `_identidad/` —o en el directorio que se indique— y comprueba sus huellas. El consumidor ignora ese directorio en Git.
+Descarga el paquete de identidad de la etiqueta fijada, lo deja en `_identidad/` —o en el directorio que se indique— y comprueba sus huellas. El consumidor ignora ese directorio en Git. Antes de descargar compara la etiqueta fijada con la última `identidad-v*` publicada: si la fijada es anterior, sale con código 1 y pide subir `identidad.version` y re-sincronizar.
 
 ```yaml
 - uses: lanuzalorenzo/core/actions/identidad@v1.10
@@ -288,13 +288,13 @@ Descarga el paquete de identidad de la etiqueta fijada, lo deja en `_identidad/`
 | `destino` | `_identidad` | Directorio de destino, relativo al workspace. |
 | `repo` | `lanuzalorenzo/core` | Repositorio dueño del paquete. |
 
-La etiqueta no puede moverse: una versión publica un contenido. La misma descarga se hace en local con el script del consumidor, que lee su `identidad.version` y antepone `identidad-v`.
+La etiqueta no puede moverse: una versión publica un contenido. La misma descarga se hace en local con el script del consumidor, que lee su `identidad.version` y antepone `identidad-v`; ese script debe descargar `identidad.sh` y `ultima.sh` del mismo commit y comprobar ambas huellas, porque el ejecutor busca `ultima.sh` a su lado y falla si no está. Publicar una etiqueta nueva pone en rojo a los consumidores que aún fijen la anterior: la subida de `identidad.version` va en el mismo lote que la etiqueta.
 
 ## Workflows
 
 ### `sitio-estatico.yml`
 
-Compone y publica un sitio estático: escanea secretos, descarga la identidad, ejecuta el build del consumidor, comprueba enlaces y sube el directorio publicado a Pages. El consumidor conserva su disparador, su concurrencia y sus permisos.
+Compone y publica un sitio estático: escanea secretos, descarga la identidad, ejecuta el build del consumidor, comprueba enlaces y sube el directorio publicado a Pages. El consumidor conserva su disparador, su concurrencia y sus permisos. Si `version-file` fija una etiqueta anterior a la última publicada, el job falla con el mensaje de la acción y no llega a publicar.
 
 ```yaml
 jobs:
@@ -386,6 +386,7 @@ python3 tests/test_actions.py
 python3 tests/test_regla_rama.py
 python3 tests/test_check_linea_base.py
 python3 tests/test_identidad.py
+python3 tests/test_ultima_etiqueta.py
 python3 identidad/verificar.py
 python3 identidad/preview.py --check
 python3 -m compileall -q actions identidad
@@ -396,7 +397,7 @@ GITHUB_WORKSPACE="$PWD" START_SCRIPT=tests/fixtures/e2e/start.sh \
   TEST_COMMAND="node check.mjs" bash actions/browser-e2e/browser_e2e.sh
 ```
 
-El workflow `selftest.yml` repite las comprobaciones de enlaces sobre el repositorio y las fixtures, ejecuta el contrato de `sast` y `scan`, prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, exige que `broken/` devuelva código 1, hace lo mismo con `broken-usepam/`, `broken-apk-options/` y `scan/config/broken`, prueba la acción de interfaz contra un servicio mínimo, comprueba que una URL que no responde devuelve 1 y verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo. `compileall` es una comprobación local de sintaxis; el workflow no la ejecuta.
+El workflow `selftest.yml` repite las comprobaciones de enlaces sobre el repositorio y las fixtures, ejecuta el contrato de `sast` y `scan`, prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, exige que `broken/` devuelva código 1, hace lo mismo con `broken-usepam/`, `broken-apk-options/` y `scan/config/broken`, prueba la acción de interfaz contra un servicio mínimo, comprueba que una URL que no responde devuelve 1, verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo, descarga la última etiqueta publicada con `actions/identidad` y exige el fallo de una anterior y de una inexistente. `compileall` es una comprobación local de sintaxis; el workflow no la ejecuta.
 
 ## Versionado
 

@@ -6,8 +6,9 @@
 #   VERSION=identidad-v2.2.0 DESTINO=_identidad REPO=lanuzalorenzo/core \
 #     bash identidad.sh
 #
-# Sale 0 si descarga y verifica; 1 si la etiqueta no existe, falta un archivo o
-# una huella no cuadra.
+# Sale 0 si la etiqueta es la última publicada, descarga y verifica; 1 si la
+# fijada es anterior a la última, no existe, falta un archivo o una huella no
+# cuadra. `ultima.sh` debe estar junto a este script.
 
 set -euo pipefail
 
@@ -19,6 +20,32 @@ RAIZ="${WORKSPACE:-$PWD}"
 if [[ ! "$VERSION" =~ ^identidad-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "identidad: versión inválida '$VERSION'; se espera identidad-vX.Y.Z" >&2
   exit 1
+fi
+
+aqui="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ultima_script="$aqui/ultima.sh"
+if [ ! -f "$ultima_script" ]; then
+  echo "identidad: falta ultima.sh junto a identidad.sh; descarga ambos del mismo commit" >&2
+  exit 1
+fi
+
+# Una sola consulta sirve para saber si la etiqueta fijada existe y cuál es la
+# última publicada. Comparar evita que un consumidor quede una versión por
+# detrás sin que el CI lo diga.
+refs="$(git ls-remote --tags "https://github.com/$REPO" 'refs/tags/identidad-v*')" || {
+  echo "identidad: no se pudieron consultar las etiquetas de $REPO" >&2
+  exit 1
+}
+ultima="$(printf '%s\n' "$refs" | bash "$ultima_script")" || {
+  echo "identidad: $REPO no tiene ninguna etiqueta identidad-vX.Y.Z publicada" >&2
+  exit 1
+}
+if printf '%s\n' "$refs" | awk -v ref="refs/tags/$VERSION" '$2 == ref { encontrada = 1 } END { exit !encontrada }'; then
+  if [ "$VERSION" != "$ultima" ]; then
+    echo "identidad: $VERSION está desactualizada; la última etiqueta publicada es $ultima." >&2
+    echo "identidad: sube identidad.version a ${ultima#identidad-v} y re-sincroniza el paquete." >&2
+    exit 1
+  fi
 fi
 
 # Se descarga por el commit de la etiqueta y no por su nombre: raw.githubusercontent
