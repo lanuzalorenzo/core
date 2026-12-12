@@ -36,6 +36,7 @@ python3 tests/test_actions.py
 python3 tests/test_regla_rama.py
 python3 tests/test_check_linea_base.py
 python3 tests/test_identidad.py
+python3 tests/test_ultima_etiqueta.py
 python3 identidad/verificar.py
 python3 identidad/preview.py --check
 python3 -m compileall -q actions identidad
@@ -46,7 +47,7 @@ GITHUB_WORKSPACE="$PWD" START_SCRIPT=tests/fixtures/e2e/start.sh WAIT_URLS=http:
 gitleaks detect --source . --redact --exit-code 2
 ```
 
-`selftest.yml` repite las comprobaciones de enlaces y de sshd, ejecuta el contrato de `sast` y `scan`, prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, construye la imagen de prueba sin publicarla, prueba la acción de interfaz contra un servicio mínimo, verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo, descarga una etiqueta publicada con `actions/identidad` y exige el fallo de una inexistente, escanea secretos y exige que un ancla inexistente, cada uno de los tres Dockerfiles abiertos y la fixture `scan/config/broken` devuelvan 1. Un cambio en `dotnet`, en `check-platform`, en `sast`, en `scan`, en `browser-e2e`, en `check-linea-base` o en la publicación se prueba en un repositorio consumidor antes de etiquetar.
+`selftest.yml` repite las comprobaciones de enlaces y de sshd, ejecuta el contrato de `sast` y `scan`, prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, construye la imagen de prueba sin publicarla, prueba la acción de interfaz contra un servicio mínimo, verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo, descarga la última etiqueta publicada con `actions/identidad` y exige el fallo de una anterior y de una inexistente, escanea secretos y exige que un ancla inexistente, cada uno de los tres Dockerfiles abiertos y la fixture `scan/config/broken` devuelvan 1. Un cambio en `dotnet`, en `check-platform`, en `sast`, en `scan`, en `browser-e2e`, en `check-linea-base` o en la publicación se prueba en un repositorio consumidor antes de etiquetar.
 
 ## Contrato
 

@@ -1,8 +1,8 @@
 name: Descargar la capa de identidad
-description: Descarga el paquete de identidad fijado por etiqueta y comprueba sus huellas.
+description: Descarga el paquete de identidad fijado por etiqueta, exige que sea la última publicada y comprueba sus huellas.
 inputs:
   version:
-    description: Etiqueta del paquete, con el formato identidad-vX.Y.Z.
+    description: Etiqueta del paquete, con el formato identidad-vX.Y.Z; debe ser la última publicada.
     required: true
   destino:
     description: Directorio de destino, relativo al workspace.
