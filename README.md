@@ -276,7 +276,7 @@ python3 actions/check-platform/check_platform.py tests/fixtures/plataforma/broke
 Descarga el paquete de identidad de la etiqueta fijada, lo deja en `_identidad/` —o en el directorio que se indique— y comprueba sus huellas. El consumidor ignora ese directorio en Git. Antes de descargar compara la etiqueta fijada con la última `identidad-v*` publicada: si la fijada es anterior, sale con código 1 y pide subir `identidad.version` y re-sincronizar.
 
 ```yaml
-- uses: lanuzalorenzo/core/actions/identidad@v1.10
+- uses: lanuzalorenzo/core/actions/identidad@v1.11
   with:
     version: identidad-v2.2.0
     destino: _identidad
@@ -288,7 +288,7 @@ Descarga el paquete de identidad de la etiqueta fijada, lo deja en `_identidad/`
 | `destino` | `_identidad` | Directorio de destino, relativo al workspace. |
 | `repo` | `lanuzalorenzo/core` | Repositorio dueño del paquete. |
 
-La etiqueta no puede moverse: una versión publica un contenido. La misma descarga se hace en local con el script del consumidor, que lee su `identidad.version` y antepone `identidad-v`; ese script debe descargar `identidad.sh` y `ultima.sh` del mismo commit y comprobar ambas huellas, porque el ejecutor busca `ultima.sh` a su lado y falla si no está. Publicar una etiqueta nueva pone en rojo a los consumidores que aún fijen la anterior: la subida de `identidad.version` va en el mismo lote que la etiqueta.
+La etiqueta no puede moverse: una versión publica un contenido. La misma descarga se hace en local con el script del consumidor, que lee su `identidad.version` y antepone `identidad-v`; ese script debe descargar `identidad.sh` y `ultima.sh` del mismo commit y comprobar las dos huellas fijadas en el propio script, porque el ejecutor busca `ultima.sh` a su lado y falla si no está. Publicar una etiqueta nueva pone en rojo a los consumidores que aún fijen la anterior: la subida de `identidad.version` va en el mismo lote que la etiqueta. La comprobación endurece el contrato sin cambiar entradas ni salidas, así que va en la serie `v1`.
 
 ## Workflows
 
@@ -299,7 +299,7 @@ Compone y publica un sitio estático: escanea secretos, descarga la identidad, e
 ```yaml
 jobs:
   sitio:
-    uses: lanuzalorenzo/core/.github/workflows/sitio-estatico.yml@v1.10
+    uses: lanuzalorenzo/core/.github/workflows/sitio-estatico.yml@v1.11
     permissions:
       actions: read
       contents: read
@@ -401,7 +401,7 @@ El workflow `selftest.yml` repite las comprobaciones de enlaces sobre el reposit
 
 ## Versionado
 
-- `v1.10` añade la acción `identidad` y el workflow `sitio-estatico`; `v1.9` añade `check-linea-base`; `v1.8`, `check-platform`; `v1.7`, `regla-rama` y `load` en `container-publish`; `v1.6`, `sast` y `scan`; `v1.5`, `browser-e2e`. Los consumidores fijan una etiqueta y Dependabot la sube; para fijar por seguridad, usa el SHA del commit.
+- `v1.11` añade a `identidad` la comprobación de que la etiqueta fijada es la última publicada; `v1.10` añade la acción `identidad` y el workflow `sitio-estatico`; `v1.9` añade `check-linea-base`; `v1.8`, `check-platform`; `v1.7`, `regla-rama` y `load` en `container-publish`; `v1.6`, `sast` y `scan`; `v1.5`, `browser-e2e`. Los consumidores fijan una etiqueta y Dependabot la sube; para fijar por seguridad, usa el SHA del commit.
 - La capa de identidad usa su propia serie, `identidad-vX.Y.Z`. `identidad-v2.2.0` añade el marco de página (`.frame`), los puntos de extensión de la plantilla —`cuerpo`, `head_extra`, `antes_cabecera`, `atributos_cuerpo` y `scripts`— y la nav que aporta el consumidor; `identidad-v2.1.0` añadió las acciones de nav y el segundo árbol, y `identidad-v2.0.0` la trajo desde la web. No comparte la serie `v1.x` de las acciones ni la bloquea: un cambio incompatible de la capa sube su mayor, no el de las acciones.
 - Un cambio incompatible abre `v2`; no se mueve una etiqueta publicada.
 

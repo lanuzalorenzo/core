@@ -74,7 +74,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Descargar la identidad
-        uses: lanuzalorenzo/core/actions/identidad@v1.10
+        uses: lanuzalorenzo/core/actions/identidad@v1.11
         with:
           version: ${{ steps.identidad.outputs.tag }}
           destino: _identidad
