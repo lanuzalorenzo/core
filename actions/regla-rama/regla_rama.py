@@ -6,11 +6,18 @@ del propietario: pull request obligatoria, checks en estricto, historial
 lineal, sin borrado, sin force push y solo squash. Los checks los pone el
 consumidor, porque son los suyos.
 
+Con `--estandar` exige además los tres checks de seguridad que declaran los
+repositorios generados desde plantilla: `sast`, `sca` y `container-security`.
+`--sin-contenedor` acepta la excepción documentada para un repositorio sin
+contenedor, como la biblioteca NuGet; exige `--estandar`.
+
 Es idempotente: si el ruleset existe, lo reemplaza con esta forma exacta.
 
 Uso:
     regla_rama.py --repo lanuzalorenzo/comicteca --check "Pruebas" --check "Enlaces"
     regla_rama.py --check "Pruebas" --comprobar
+    regla_rama.py --check "Análisis estático (CodeQL)" --check "Dependencias (Trivy)" \
+        --check "Contenedor (hardening y escaneo)" --estandar
     regla_rama.py --listar
 
 Código de salida:
@@ -29,6 +36,20 @@ import sys
 from pathlib import Path
 
 NOMBRE = "main"
+ESTANDAR = {
+    "sast": re.compile(
+        r"(?<!\w)sast(?!\w)|an[aá]lisis\s+est[aá]tico|\bcodeql\b", re.IGNORECASE
+    ),
+    "sca": re.compile(
+        r"(?<!\w)sca(?!\w)|dependencias\s*\(trivy\)|dependencias\s+vulnerables"
+        r"|an[aá]lisis\s+de\s+dependencias|\bdependency[- ]?(?:scan|analysis|review)\b",
+        re.IGNORECASE,
+    ),
+    "container-security": re.compile(
+        r"container-security|\bcontenedor(?:es)?\b|imagen(?:es)?\s+de\s+contenedor",
+        re.IGNORECASE,
+    ),
+}
 
 
 def ejecutar(
@@ -50,6 +71,17 @@ def remoto(cwd: Path) -> str | None:
         return None
     coincidencia = re.search(r"[:/]([^/:]+/[^/]+?)(?:\.git)?$", salida.stdout.strip())
     return coincidencia.group(1) if coincidencia else None
+
+
+def faltan_estandar(checks: list[str], sin_contenedor: bool = False) -> list[str]:
+    faltan = [
+        nombre
+        for nombre, patron in ESTANDAR.items()
+        if not any(patron.search(check) for check in checks)
+    ]
+    if sin_contenedor and "container-security" in faltan:
+        faltan.remove("container-security")
+    return faltan
 
 
 def cuerpo(checks: list[str]) -> dict:
@@ -167,6 +199,16 @@ def main() -> int:
         help="nombre de un check obligatorio; se puede repetir.",
     )
     parser.add_argument(
+        "--estandar",
+        action="store_true",
+        help="exige los checks de seguridad del estándar: sast, sca y container-security.",
+    )
+    parser.add_argument(
+        "--sin-contenedor",
+        action="store_true",
+        help="acepta la excepción documentada de un repositorio sin contenedor.",
+    )
+    parser.add_argument(
         "--comprobar",
         action="store_true",
         help="muestra lo que se aplicaría, sin tocar GitHub.",
@@ -177,6 +219,14 @@ def main() -> int:
         help="muestra las reglas del repositorio y sale.",
     )
     args = parser.parse_args()
+
+    if args.sin_contenedor and not args.estandar:
+        print(
+            "error: --sin-contenedor requiere --estandar; sin el estándar no "
+            "hay check de contenedor que omitir",
+            file=sys.stderr,
+        )
+        return 2
 
     nwo = args.repo or remoto(Path.cwd())
     if not nwo:
@@ -196,6 +246,22 @@ def main() -> int:
             file=sys.stderr,
         )
         return 2
+
+    if args.estandar:
+        faltan = faltan_estandar(args.check, args.sin_contenedor)
+        if faltan:
+            print(
+                "error: al estándar le faltan los checks de seguridad: "
+                + ", ".join(faltan),
+                file=sys.stderr,
+            )
+            if "container-security" in faltan and not args.sin_contenedor:
+                print(
+                    "error: si el repositorio no tiene contenedor, documenta la "
+                    "excepción y usa --sin-contenedor",
+                    file=sys.stderr,
+                )
+            return 2
 
     datos = cuerpo(args.check)
     if args.comprobar:

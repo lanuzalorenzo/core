@@ -86,9 +86,84 @@ def main():
         if sin_checks.returncode != 2:
             errores.append("sin checks: debería salir con 2 y no tocar nada")
 
+        registro.write_text("", encoding="utf-8")
+        excepcion_suelta = ejecutar(
+            ["--repo", "duenio/repo", "--check", "Pruebas", "--sin-contenedor"],
+            temporal, registro, "[]",
+        )
+        if excepcion_suelta.returncode != 2:
+            errores.append("sin contenedor sin estándar: debería salir con 2")
+        if "--estandar" not in excepcion_suelta.stderr:
+            errores.append("sin contenedor sin estándar: debe explicar que requiere --estandar")
+        if registro.read_text(encoding="utf-8"):
+            errores.append("sin contenedor sin estándar: no debería tocar GitHub")
+
         forma = ejecutar(["--repo", "sin/forma!x", "--check", "a"], temporal, registro, "[]")
         if forma.returncode != 2:
             errores.append("repositorio mal formado: debería salir con 2")
+
+        registro.write_text("", encoding="utf-8")
+        incompleto = ejecutar(
+            ["--repo", "duenio/repo", "--check", "Pruebas", "--estandar"],
+            temporal, registro, "[]",
+        )
+        if incompleto.returncode != 2:
+            errores.append("estándar incompleto: debería salir con 2")
+        if "--method POST" in registro.read_text(encoding="utf-8"):
+            errores.append("estándar incompleto: no debería llamar a POST")
+
+        registro.write_text("", encoding="utf-8")
+        trivy_contenedor = ejecutar(
+            [
+                "--repo", "duenio/repo",
+                "--check", "sast",
+                "--check", "Contenedor (hardening y escaneo)",
+                "--check", "Escaneo de imagen con Trivy",
+                "--estandar",
+            ],
+            temporal, registro, "[]",
+        )
+        if trivy_contenedor.returncode != 2:
+            errores.append("sca solo con contenedor: debería salir con 2")
+        if "sca" not in trivy_contenedor.stderr:
+            errores.append("sca solo con contenedor: debe señalar que falta sca")
+        if "--method POST" in registro.read_text(encoding="utf-8"):
+            errores.append("sca solo con contenedor: no debería llamar a POST")
+
+        registro.write_text("", encoding="utf-8")
+        completo = ejecutar(
+            [
+                "--repo", "duenio/repo",
+                "--check", "Análisis estático (CodeQL)",
+                "--check", "Dependencias (Trivy)",
+                "--check", "Contenedor (hardening y escaneo)",
+                "--estandar",
+            ],
+            temporal, registro, "[]",
+        )
+        if completo.returncode != 0:
+            errores.append(
+                f"estándar completo: salida {completo.returncode}: {completo.stderr.strip()}"
+            )
+        if "--method POST" not in registro.read_text(encoding="utf-8"):
+            errores.append("estándar completo: no se llamó a POST del ruleset")
+
+        registro.write_text("", encoding="utf-8")
+        sin_contenedor = ejecutar(
+            [
+                "--repo", "duenio/repo",
+                "--check", "sast", "--check", "sca",
+                "--estandar", "--sin-contenedor",
+            ],
+            temporal, registro, "[]",
+        )
+        if sin_contenedor.returncode != 0:
+            errores.append(
+                "excepción sin contenedor: "
+                f"salida {sin_contenedor.returncode}: {sin_contenedor.stderr.strip()}"
+            )
+        if "--method POST" not in registro.read_text(encoding="utf-8"):
+            errores.append("excepción sin contenedor: no se llamó a POST del ruleset")
 
     if errores:
         for error in errores:

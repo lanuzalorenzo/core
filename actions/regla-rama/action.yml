@@ -8,6 +8,14 @@ inputs:
   checks:
     description: Nombre de cada check obligatorio, uno por línea.
     required: true
+  estandar:
+    description: Exige los checks de seguridad del estándar (sast, sca y container-security).
+    required: false
+    default: 'false'
+  sin-contenedor:
+    description: Acepta la excepción documentada de un repositorio sin contenedor; omite container-security y requiere estandar.
+    required: false
+    default: 'false'
   token:
     description: Token con administración del repositorio; el GITHUB_TOKEN del workflow no basta para cambiar reglas.
     required: true
@@ -20,6 +28,8 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
         REPO: ${{ inputs.repo }}
         CHECKS: ${{ inputs.checks }}
+        ESTANDAR: ${{ inputs.estandar }}
+        SIN_CONTENEDOR: ${{ inputs.sin-contenedor }}
       run: |
         set -euo pipefail
         argumentos=()
@@ -31,6 +41,12 @@ runs:
         if [[ ${#argumentos[@]} -eq 0 ]]; then
           echo "::error::Sin checks la regla no protege nada; revisa la entrada «checks»."
           exit 1
+        fi
+        if [[ "$ESTANDAR" == "true" ]]; then
+          argumentos+=(--estandar)
+        fi
+        if [[ "$SIN_CONTENEDOR" == "true" ]]; then
+          argumentos+=(--sin-contenedor)
         fi
         python3 "${{ github.action_path }}/regla_rama.py" \
           --repo "$REPO" "${argumentos[@]}"
