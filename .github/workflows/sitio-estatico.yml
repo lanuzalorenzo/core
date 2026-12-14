@@ -55,7 +55,7 @@ jobs:
           fetch-depth: 0
 
       - name: Escanear secretos
-        uses: lanuzalorenzo/core/actions/gitleaks@v1.10
+        uses: lanuzalorenzo/core/actions/gitleaks@v1.11
 
       - name: Resolver la versión de la identidad
         id: identidad
@@ -85,7 +85,7 @@ jobs:
         run: bash -euo pipefail -c "$BUILD"
 
       - name: Comprobar los enlaces del repositorio
-        uses: lanuzalorenzo/core/actions/check-links@v1.10
+        uses: lanuzalorenzo/core/actions/check-links@v1.11
         with:
           root: .
           skip: ${{ inputs.enlaces-skip }}
@@ -100,7 +100,7 @@ jobs:
       # lo que acaba de verificar este job y no se reconstruye en el despliegue.
       - name: Comprobar los enlaces del sitio generado
         if: inputs.enlaces-sitio != ''
-        uses: lanuzalorenzo/core/actions/check-links@v1.10
+        uses: lanuzalorenzo/core/actions/check-links@v1.11
         with:
           root: ${{ inputs.enlaces-sitio }}
       - name: Guardar el artefacto del sitio
