@@ -32,6 +32,9 @@ jobs:
       - name: El contrato de sast y scan se mantiene
         run: python3 tests/test_actions.py
 
+      - name: La regla de rama se ejecuta contra un gh falso
+        run: python3 tests/test_regla_rama.py
+
       - name: La línea base pasa y falla con sus fixtures
         run: python3 tests/test_check_linea_base.py
 
@@ -80,6 +83,39 @@ jobs:
             echo "Se esperaba el código 1 y llegó $code"
             exit 1
           fi
+
+  sast:
+    name: Análisis estático
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+
+      - name: Analizar el repositorio con CodeQL
+        uses: ./actions/sast
+        with:
+          languages: python
+
+  sast-sin-subida:
+    name: Análisis estático sin subida
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+
+      - name: Analizar el repositorio sin publicar
+        uses: ./actions/sast
+        with:
+          languages: python
+          upload: "false"
+          category: sin-subida
 
   sshd-baseline:
     name: Baseline de sshd
