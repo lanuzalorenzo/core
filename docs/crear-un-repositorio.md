@@ -110,13 +110,18 @@ Se comprueba con `gh api repos/OWNER/REPO/actions/policies`: la política `Allow
 La regla de rama no se configura a mano: se aplica con la acción `regla-rama` de `core`, que crea el ruleset `main` con pull request, los checks en estricto, historial lineal, sin borrado, sin force push y solo squash. Se le pasan los checks del repositorio, que son los únicos que cambian:
 
 ```yaml
-- uses: lanuzalorenzo/core/actions/regla-rama@v1.7
+- uses: lanuzalorenzo/core/actions/regla-rama@v1.11
   with:
     checks: |
       Compilación, formato y pruebas (.NET 10)
       Detección de secretos (historial completo)
+      Análisis estático (CodeQL)
+      Dependencias (Trivy)
+      Contenedor (hardening y escaneo)
     token: ${{ secrets.REGLAS_TOKEN }}
 ```
+
+La última etiqueta publicada es `v1.11`, que no incluye `estandar` ni `sin-contenedor`; no los pases hasta que se publique `v1.12`. Cuando esté disponible, el ejemplo anterior pasará a fijar `@v1.12` y añadirá `estandar: true` para exigir los tres checks de seguridad del estándar: `sast` («Análisis estático (CodeQL)»), `sca` («Dependencias (Trivy)») y `container-security` («Contenedor (hardening y escaneo)»). La comprobación los reconoce por el nombre del job o por el identificador del job; un check de contenedor con Trivy no satisface `sca`. `ll-nuget` no tiene contenedor: es la excepción documentada, y su ruleset se aplica con `estandar: true` y `sin-contenedor: true`, sin el check de contenedor; `sin-contenedor` sin `estandar` es un error de uso.
 
 Configurarla a mano es cómo se acaba con protección clásica en un repositorio y rulesets en los demás. `--listar` de la misma acción enseña lo que hay aplicado.
 
@@ -140,5 +145,5 @@ Una plantilla que se genera y compila en local no demuestra que su CI funcione: 
 - [ ] Dependabot cubre todos los ecosistemas presentes y GitHub Actions.
 - [ ] La política de eventos permite `pull_request_target` para `.github/workflows/dependabot-auto-merge.yml`.
 - [ ] Gitleaks limpio sobre el historial completo.
-- [ ] `main` protegida con rama, pull request y checks obligatorios, aplicada con `regla-rama` y comprobada con `--listar`.
+- [ ] `main` protegida con rama, pull request y checks obligatorios, aplicada con `regla-rama` y comprobada con `--listar`; los repositorios generados declaran `sast`, `sca` y `container-security` (o la excepción documentada de `ll-nuget`).
 - [ ] El estado declarado coincide con lo ejecutado.

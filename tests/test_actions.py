@@ -65,6 +65,44 @@ def check_sast(body):
         input_default(body, "queries") == "security-extended",
         "sast: 'queries' debe valer security-extended",
     )
+    require(
+        input_default(body, "upload") == "true",
+        "sast: 'upload' debe valer true",
+    )
+    normalized = re.sub(r"\s+", " ", body)
+    condicion = (
+        "inputs.upload == 'true' && github.event.repository.visibility == 'public' "
+        "&& ((github.event_name != 'pull_request' "
+        "&& github.event_name != 'pull_request_target') || "
+        "(github.event.pull_request.head.repo.full_name == github.repository "
+        "&& github.actor != 'dependabot[bot]' "
+        "&& github.event.pull_request.user.login != 'dependabot[bot]'))"
+    )
+    require(
+        f"upload: ${{{{ {condicion} && 'always' || 'never' }}}}" in normalized,
+        "sast: la subida debe activarse solo en repositorios públicos y eventos que permiten subir, incluido pull_request_target",
+    )
+    require(
+        f"upload-database: ${{{{ {condicion} }}}}" in normalized,
+        "sast: la base de datos tampoco se sube cuando no hay permiso de escritura, incluido pull_request_target",
+    )
+    analyze = None
+    lines = body.splitlines()
+    for index, line in enumerate(lines):
+        if line.strip() == "- name: Analizar y publicar con CodeQL":
+            step_lines = []
+            for siguiente in lines[index + 1 :]:
+                if siguiente.strip().startswith("- "):
+                    break
+                step_lines.append(siguiente)
+            analyze = "\n".join(step_lines)
+            break
+    require(analyze is not None, "sast: falta el paso de análisis de CodeQL")
+    if analyze is not None:
+        require(
+            re.search(r"^\s*if:", analyze, re.MULTILINE) is None,
+            "sast: el análisis no debe omitirse con un `if:` cuando upload es false",
+        )
     for ref in (
         "github/codeql-action/init@v4",
         "github/codeql-action/autobuild@v4",
@@ -166,6 +204,20 @@ def check_regla_rama(body, script):
     require(
         '"~DEFAULT_BRANCH"' in script,
         "regla-rama: la regla debe apuntar a la rama por defecto",
+    )
+    for nombre in ("estandar", "sin-contenedor"):
+        require(
+            input_default(body, nombre) == "false",
+            f"regla-rama: '{nombre}' debe estar desactivado por defecto",
+        )
+    for nombre in ("sast", "sca", "container-security"):
+        require(
+            f'"{nombre}"' in script,
+            f"regla-rama: falta el check estándar {nombre}",
+        )
+    require(
+        "--estandar" in body and "--sin-contenedor" in body,
+        "regla-rama: la acción debe reenviar el estándar y su excepción",
     )
 
 

@@ -138,7 +138,7 @@ Publica dos etiquetas, la del `ref` y `sha-<corto>`. Al publicar devuelve el `di
 
 ### `sast`
 
-Inicializa CodeQL con las consultas de seguridad extendidas, compila el proyecto y publica el SARIF. El consumidor concede `security-events: write`; si sus paquetes vienen de un registro privado, añade `packages: read`.
+Inicializa CodeQL con las consultas de seguridad extendidas, compila el proyecto y publica el SARIF. En un repositorio privado, en PRs desde un fork o en PRs de Dependabot analiza sin subir resultados. El consumidor concede `security-events: write` solo cuando el repositorio es público y va a subir; si sus paquetes vienen de un registro privado, añade `packages: read`.
 
 ```yaml
 permissions:
@@ -159,6 +159,7 @@ steps:
 | `queries` | `security-extended` | Paquete de consultas. |
 | `category` | vacío | Categoría del análisis; vacío deja `/language:<lenguaje>`. |
 | `dotnet-version` | `10.0.x` | SDK que se instala cuando se analiza C#; vacío no lo instala. |
+| `upload` | `true` | Publica el SARIF en code scanning; solo se activa en repositorios públicos y queda inactivo en PRs desde forks y de Dependabot (también en `pull_request_target`). |
 
 ### `scan`
 
@@ -222,7 +223,7 @@ Aplica la regla de rama que comparten los repositorios públicos: un ruleset `ma
 Existe porque la regla vivía en la cabeza de quien abría el repositorio: dos repositorios acabaron con protección clásica y otro con la buena, y nadie lo notó hasta comparar. Los checks los pone el consumidor, que es lo único que cambia entre repositorios.
 
 ```yaml
-- uses: lanuzalorenzo/core/actions/regla-rama@v1.7
+- uses: lanuzalorenzo/core/actions/regla-rama@v1.11
   with:
     checks: |
       Compilación, formato y pruebas (.NET 10)
@@ -234,7 +235,13 @@ Existe porque la regla vivía en la cabeza de quien abría el repositorio: dos r
 |---|---|---|
 | `repo` | `${{ github.repository }}` | Repositorio al que se aplica. |
 | `checks` | obligatorio | Un check por línea. Sin checks la acción falla: una regla que no exige nada no protege. |
+| `estandar` | `false` | Exige los tres checks de seguridad del estándar: `sast`, `sca` y `container-security`. |
+| `sin-contenedor` | `false` | Acepta la excepción documentada de un repositorio sin contenedor, como la biblioteca NuGet; omite `container-security` y exige `estandar`. |
 | `token` | obligatorio | Token con administración del repositorio. El `GITHUB_TOKEN` del workflow no puede cambiar reglas. |
+
+`estandar` y `sin-contenedor` no están en `v1.11`, la última etiqueta publicada: llegarán con la próxima versión de acciones (`v1.12`, todavía sin publicar). Actualiza la etiqueta del ejemplo a `@v1.12` cuando se publique; hasta entonces, `@v1.11` solo admite el uso sin esas entradas.
+
+Los repositorios generados desde plantilla aplican `estandar: true` para que el ruleset no se quede sin los checks de seguridad. La comprobación reconoce tanto el identificador del job (`sast`, `sca`, `container-security`) como su nombre visible en el workflow. Un check de contenedor que mencione Trivy no satisface `sca`: ese hueco es solo para los checks de dependencias, como «Dependencias (Trivy)». `ll-nuget` no tiene contenedor y usa `sin-contenedor: true`, la excepción que documenta la guía de alta.
 
 Es idempotente: si el ruleset `main` existe, lo reemplaza con esta forma exacta. Se puede ejecutar a mano, sin workflow, que es como se aplica al abrir un repositorio privado:
 
@@ -397,7 +404,7 @@ GITHUB_WORKSPACE="$PWD" START_SCRIPT=tests/fixtures/e2e/start.sh \
   TEST_COMMAND="node check.mjs" bash actions/browser-e2e/browser_e2e.sh
 ```
 
-El workflow `selftest.yml` repite las comprobaciones de enlaces sobre el repositorio y las fixtures, ejecuta el contrato de `sast` y `scan`, prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, exige que `broken/` devuelva código 1, hace lo mismo con `broken-usepam/`, `broken-apk-options/` y `scan/config/broken`, prueba la acción de interfaz contra un servicio mínimo, comprueba que una URL que no responde devuelve 1, verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo, descarga la última etiqueta publicada con `actions/identidad` y exige el fallo de una anterior y de una inexistente. `compileall` es una comprobación local de sintaxis; el workflow no la ejecuta.
+El workflow `selftest.yml` repite las comprobaciones de enlaces sobre el repositorio y las fixtures, ejecuta el contrato de `sast` y `scan` y la prueba de comportamiento de `regla-rama`, analiza el repositorio con `sast` con subida (`sast`) y sin subida (`sast-sin-subida`), prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, exige que `broken/` devuelva código 1, hace lo mismo con `broken-usepam/`, `broken-apk-options/` y `scan/config/broken`, prueba la acción de interfaz contra un servicio mínimo, comprueba que una URL que no responde devuelve 1, verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo, descarga la última etiqueta publicada con `actions/identidad` y exige el fallo de una anterior y de una inexistente. `compileall` es una comprobación local de sintaxis; el workflow no la ejecuta.
 
 ## Versionado
 

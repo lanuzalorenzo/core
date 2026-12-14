@@ -1,5 +1,5 @@
 name: Análisis estático con CodeQL
-description: "Inicializa CodeQL con las consultas de seguridad extendidas, compila el proyecto y publica el SARIF. El consumidor concede `security-events: write`."
+description: "Inicializa CodeQL con las consultas de seguridad extendidas, compila el proyecto y publica el SARIF cuando el repositorio es público, `upload` está activo y el evento permite escribir. El consumidor concede `security-events: write` solo si el repositorio es público y va a subir."
 inputs:
   languages:
     description: Lenguajes de CodeQL separados por comas, por ejemplo `csharp` o `csharp,javascript-typescript`.
@@ -16,6 +16,10 @@ inputs:
     description: SDK de .NET que se instala cuando `languages` incluye `csharp`. Vacío no lo instala.
     required: false
     default: "10.0.x"
+  upload:
+    description: Publica el SARIF en code scanning. Solo se activa en repositorios públicos y en eventos que permiten subir; en privados, forks y PRs de Dependabot (incluido `pull_request_target`) analiza sin subir resultados.
+    required: false
+    default: "true"
 runs:
   using: composite
   steps:
@@ -38,3 +42,5 @@ runs:
       uses: github/codeql-action/analyze@v4
       with:
         category: ${{ inputs.category }}
+        upload: ${{ inputs.upload == 'true' && github.event.repository.visibility == 'public' && ((github.event_name != 'pull_request' && github.event_name != 'pull_request_target') || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]')) && 'always' || 'never' }}
+        upload-database: ${{ inputs.upload == 'true' && github.event.repository.visibility == 'public' && ((github.event_name != 'pull_request' && github.event_name != 'pull_request_target') || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]')) }}
