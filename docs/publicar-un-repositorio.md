@@ -38,6 +38,7 @@ Antes de abrir, deja listos el nombre, la descripción, los temas, la dirección
 Todo repositorio público cumple, como mínimo:
 
 - Gitleaks sobre el historial completo en CI.
+- Formato de commits: el workflow `Commit format` llama a `lanuzalorenzo/core/actions/commit-format` y el ruleset exige su check; el hook local `commit-msg` es el aviso temprano en cada clon.
 - Dependabot para cada ecosistema presente y para las acciones, con «Allow auto-merge» y auto-merge de parche y minor cuando los checks obligatorios de la rama principal pasan.
 - Una política de eventos activa que permita `pull_request_target` a `.github/workflows/dependabot-auto-merge.yml`: desde el 2026-12-02 GitHub bloquea ese evento en repos públicos sin ella y el auto-merge no arranca ([cambio de GitHub](https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)).
 - Permisos mínimos en cada workflow: `contents: read` por defecto y escritura solo en el job que la necesita, sin `write-all`.

@@ -1,0 +1,17 @@
+[
+  {"subject": "feat(api): add endpoint", "valid": true},
+  {"subject": "fix(repo): remove todo markers", "valid": true},
+  {"subject": "chore(deps): bump actions/checkout from 6 to 7", "valid": true},
+  {"subject": "docs(plan): explain solo mode", "valid": true},
+  {"subject": "test(repo): cover push ranges", "valid": true},
+  {"subject": "feat: add endpoint", "valid": false, "why": "scope required"},
+  {"subject": "feature(api): add endpoint", "valid": false, "why": "unknown type"},
+  {"subject": "feat(API): add endpoint", "valid": false, "why": "uppercase scope"},
+  {"subject": "feat(api): Add endpoint", "valid": false, "why": "uppercase summary"},
+  {"subject": "docs(plan): actualizar guía", "valid": false, "why": "Spanish accent"},
+  {"subject": "fix(api): actualiza el contrato", "valid": false, "why": "Spanish strong verb"},
+  {"subject": "test(repo): prueba de humo", "valid": false, "why": "Spanish strong noun"},
+  {"subject": "fix(api): fix de algo con el pero", "valid": false, "why": "Spanish weak words"},
+  {"subject": "Merge branch main into main", "valid": false, "why": "merge commit"},
+  {"subject": "Revert \"feat(api): add endpoint\"", "valid": false, "why": "revert title"}
+]

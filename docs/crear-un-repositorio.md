@@ -80,7 +80,7 @@ Los comandos exactos son los que declare el `AGENTS.md` del repositorio generado
 
 ## 7. Publicar el primer commit
 
-Un repositorio público nace con `main` protegida, rama y pull request, checks obligatorios y Dependabot con auto-merge de parche y minor. La línea base completa —Gitleaks sobre el historial, permisos mínimos, auto-merge— es la misma que exige la [guía de publicación](publicar-un-repositorio.md) y no se repite aquí.
+Un repositorio público nace con `main` protegida, rama y pull request, checks obligatorios y Dependabot con auto-merge de parche y minor. La línea base completa —Gitleaks sobre el historial, formato de commits con el workflow `Commit format` y la acción `commit-format`, permisos mínimos, auto-merge— es la misma que exige la [guía de publicación](publicar-un-repositorio.md) y no se repite aquí.
 
 Desde el 2026-12-02 GitHub bloquea en repositorios públicos los workflows con `pull_request_target` mientras una política de eventos no lo permita ([cambio de GitHub](https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)). El run falla en el arranque, con un `startup_failure` de 0 s, aunque el YAML sea correcto. El auto-merge de Dependabot usa ese evento porque solo así recibe un token de escritura y los secretos, de modo que el repositorio necesita la política activa antes de abrir su primera PR de Dependabot. Se crea una vez y deja el evento limitado al workflow del auto-merge:
 
@@ -110,18 +110,20 @@ Se comprueba con `gh api repos/OWNER/REPO/actions/policies`: la política `Allow
 La regla de rama no se configura a mano: se aplica con la acción `regla-rama` de `core`, que crea el ruleset `main` con pull request, los checks en estricto, historial lineal, sin borrado, sin force push y solo squash. Se le pasan los checks del repositorio, que son los únicos que cambian:
 
 ```yaml
-- uses: lanuzalorenzo/core/actions/regla-rama@v1.11
+- uses: lanuzalorenzo/core/actions/regla-rama@v1.12
   with:
+    estandar: true
     checks: |
       Compilación, formato y pruebas (.NET 10)
       Detección de secretos (historial completo)
       Análisis estático (CodeQL)
       Dependencias (Trivy)
       Contenedor (hardening y escaneo)
+      Commit format
     token: ${{ secrets.REGLAS_TOKEN }}
 ```
 
-La última etiqueta publicada es `v1.11`, que no incluye `estandar` ni `sin-contenedor`; no los pases hasta que se publique `v1.12`. Cuando esté disponible, el ejemplo anterior pasará a fijar `@v1.12` y añadirá `estandar: true` para exigir los tres checks de seguridad del estándar: `sast` («Análisis estático (CodeQL)»), `sca` («Dependencias (Trivy)») y `container-security` («Contenedor (hardening y escaneo)»). La comprobación los reconoce por el nombre del job o por el identificador del job; un check de contenedor con Trivy no satisface `sca`. `ll-nuget` no tiene contenedor: es la excepción documentada, y su ruleset se aplica con `estandar: true` y `sin-contenedor: true`, sin el check de contenedor; `sin-contenedor` sin `estandar` es un error de uso.
+La etiqueta `v1.12` incluye `estandar` y `sin-contenedor`. `estandar: true` exige los tres checks de seguridad del estándar: `sast` («Análisis estático (CodeQL)»), `sca` («Dependencias (Trivy)») y `container-security` («Contenedor (hardening y escaneo)»). La comprobación los reconoce por el nombre del job o por el identificador del job; un check de contenedor con Trivy no satisface `sca`. `ll-nuget` no tiene contenedor: es la excepción documentada, y su ruleset se aplica con `estandar: true` y `sin-contenedor: true`, sin el check de contenedor; `sin-contenedor` sin `estandar` es un error de uso.
 
 Configurarla a mano es cómo se acaba con protección clásica en un repositorio y rulesets en los demás. `--listar` de la misma acción enseña lo que hay aplicado.
 
@@ -143,6 +145,7 @@ Una plantilla que se genera y compila en local no demuestra que su CI funcione: 
 - [ ] El CI llama a las acciones de `core` por etiqueta y conserva lo que depende de su política.
 - [ ] `AGENTS.md` describe la estructura y la verificación reales.
 - [ ] Dependabot cubre todos los ecosistemas presentes y GitHub Actions.
+- [ ] El workflow `Commit format` llama a `core/actions/commit-format` y el ruleset exige el check `Commit format`.
 - [ ] La política de eventos permite `pull_request_target` para `.github/workflows/dependabot-auto-merge.yml`.
 - [ ] Gitleaks limpio sobre el historial completo.
 - [ ] `main` protegida con rama, pull request y checks obligatorios, aplicada con `regla-rama` y comprobada con `--listar`; los repositorios generados declaran `sast`, `sca` y `container-security` (o la excepción documentada de `ll-nuget`).

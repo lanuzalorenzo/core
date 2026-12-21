@@ -4,7 +4,7 @@
 
 Automatización compartida de mis repositorios públicos: comprobaciones escritas una vez y llamadas desde cada CI. La lógica vive aquí; cada repositorio conserva su workflow de CI y sus permisos.
 
-> **Resumen (2026-12-10).** Doce acciones (enlaces, .NET, Gitleaks, baseline de sshd, publicación de imagen, prueba de interfaz, SAST, escaneo, regla de rama, versión de plataforma, comprobación de línea base e identidad), tres workflows reutilizables —compilación .NET, comprobaciones y sitio estático— y la capa de identidad —CSS, plantilla, shell y menú— que consumen las webs. Versionado por etiqueta; los consumidores fijan la referencia.
+> **Resumen (2026-12-21).** Trece acciones (enlaces, .NET, Gitleaks, baseline de sshd, publicación de imagen, prueba de interfaz, SAST, escaneo, regla de rama, versión de plataforma, comprobación de línea base, identidad y formato de commits), tres workflows reutilizables —compilación .NET, comprobaciones y sitio estático— y la capa de identidad —CSS, plantilla, shell y menú— que consumen las webs. Versionado por etiqueta; los consumidores fijan la referencia.
 
 ## Acciones
 
@@ -223,7 +223,7 @@ Aplica la regla de rama que comparten los repositorios públicos: un ruleset `ma
 Existe porque la regla vivía en la cabeza de quien abría el repositorio: dos repositorios acabaron con protección clásica y otro con la buena, y nadie lo notó hasta comparar. Los checks los pone el consumidor, que es lo único que cambia entre repositorios.
 
 ```yaml
-- uses: lanuzalorenzo/core/actions/regla-rama@v1.11
+- uses: lanuzalorenzo/core/actions/regla-rama@v1.12
   with:
     checks: |
       Compilación, formato y pruebas (.NET 10)
@@ -239,7 +239,7 @@ Existe porque la regla vivía en la cabeza de quien abría el repositorio: dos r
 | `sin-contenedor` | `false` | Acepta la excepción documentada de un repositorio sin contenedor, como la biblioteca NuGet; omite `container-security` y exige `estandar`. |
 | `token` | obligatorio | Token con administración del repositorio. El `GITHUB_TOKEN` del workflow no puede cambiar reglas. |
 
-`estandar` y `sin-contenedor` no están en `v1.11`, la última etiqueta publicada: llegarán con la próxima versión de acciones (`v1.12`, todavía sin publicar). Actualiza la etiqueta del ejemplo a `@v1.12` cuando se publique; hasta entonces, `@v1.11` solo admite el uso sin esas entradas.
+`estandar` y `sin-contenedor` están disponibles desde `v1.12`; los consumidores que sigan en `@v1.12` no deben pasarlos.
 
 Los repositorios generados desde plantilla aplican `estandar: true` para que el ruleset no se quede sin los checks de seguridad. La comprobación reconoce tanto el identificador del job (`sast`, `sca`, `container-security`) como su nombre visible en el workflow. Un check de contenedor que mencione Trivy no satisface `sca`: ese hueco es solo para los checks de dependencias, como «Dependencias (Trivy)». `ll-nuget` no tiene contenedor y usa `sin-contenedor: true`, la excepción que documenta la guía de alta.
 
@@ -283,7 +283,7 @@ python3 actions/check-platform/check_platform.py tests/fixtures/plataforma/broke
 Descarga el paquete de identidad de la etiqueta fijada, lo deja en `_identidad/` —o en el directorio que se indique— y comprueba sus huellas. El consumidor ignora ese directorio en Git. Antes de descargar compara la etiqueta fijada con la última `identidad-v*` publicada: si la fijada es anterior, sale con código 1 y pide subir `identidad.version` y re-sincronizar.
 
 ```yaml
-- uses: lanuzalorenzo/core/actions/identidad@v1.11
+- uses: lanuzalorenzo/core/actions/identidad@v1.12
   with:
     version: identidad-v2.2.0
     destino: _identidad
@@ -297,6 +297,55 @@ Descarga el paquete de identidad de la etiqueta fijada, lo deja en `_identidad/`
 
 La etiqueta no puede moverse: una versión publica un contenido. La misma descarga se hace en local con el script del consumidor, que lee su `identidad.version` y antepone `identidad-v`; ese script debe descargar `identidad.sh` y `ultima.sh` del mismo commit y comprobar las dos huellas fijadas en el propio script, porque el ejecutor busca `ultima.sh` a su lado y falla si no está. Publicar una etiqueta nueva pone en rojo a los consumidores que aún fijen la anterior: la subida de `identidad.version` va en el mismo lote que la etiqueta. La comprobación endurece el contrato sin cambiar entradas ni salidas, así que va en la serie `v1`.
 
+### `commit-format`
+
+Valida que el título de la pull request o los asuntos de los commits nuevos cumplan `type(scope): imperative summary in English`: tipos `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, scope obligatorio en minúsculas y resumen en inglés. En `push` revisa los commits nuevos y, si el SHA anterior desapareció tras un force push, todo el historial alcanzable. Es la barrera remota común del formato de commits de los repositorios públicos.
+
+```yaml
+name: Commit format
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr-title:
+        description: Título de la PR que se valida.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  commit-format:
+    name: Commit format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: lanuzalorenzo/core/actions/commit-format@v1.12
+        with:
+          event-name: ${{ github.event_name == 'workflow_dispatch' && 'pull_request' || github.event_name }}
+          pr-title: ${{ github.event_name == 'workflow_dispatch' && inputs.pr-title || github.event.pull_request.title }}
+          before-sha: ${{ github.event.before }}
+          after-sha: ${{ github.event.after }}
+```
+
+| Entrada | Por defecto | Qué hace |
+|---|---|---|
+| `event-name` | obligatorio | Tipo de evento de GitHub: en `pull_request` valida `pr-title`; en `push`, los commits del rango. |
+| `pr-title` | vacío | Título de la pull request que se valida. |
+| `before-sha` | vacío | SHA anterior del push; si no existe en el clon, se revisa todo el historial alcanzable. |
+| `after-sha` | vacío | SHA nuevo del push. |
+
+El job debe llamarse `Commit format` para que el ruleset lo exija. El hook local `commit-msg` aplica el mismo criterio antes de crear el commit. El disparador `workflow_dispatch` permite que el auto-merge de Dependabot revalide el título ya normalizado a `chore(deps): bump ...`, porque cambiar el título con `GITHUB_TOKEN` no dispara `pull_request: edited`. Si GitHub crea una PR de reversión titulada `Revert "..."`, retitúlala con un tipo permitido (`fix` o `chore`, por ejemplo): `Revert` y `Merge` no son asuntos válidos.
+
 ## Workflows
 
 ### `sitio-estatico.yml`
@@ -306,7 +355,7 @@ Compone y publica un sitio estático: escanea secretos, descarga la identidad, e
 ```yaml
 jobs:
   sitio:
-    uses: lanuzalorenzo/core/.github/workflows/sitio-estatico.yml@v1.11
+    uses: lanuzalorenzo/core/.github/workflows/sitio-estatico.yml@v1.12
     permissions:
       actions: read
       contents: read
@@ -390,6 +439,7 @@ python3 actions/check-links/check_links.py tests/fixtures/ok
 python3 actions/check-sshd-baseline/check_sshd_baseline.py tests/fixtures/sshd/ok
 python3 actions/check-sshd-baseline/check_sshd_baseline.py tests/fixtures/sshd/broken   # debe salir 1
 python3 tests/test_actions.py
+python3 tests/test_commit_format.py
 python3 tests/test_regla_rama.py
 python3 tests/test_check_linea_base.py
 python3 tests/test_identidad.py
@@ -404,11 +454,11 @@ GITHUB_WORKSPACE="$PWD" START_SCRIPT=tests/fixtures/e2e/start.sh \
   TEST_COMMAND="node check.mjs" bash actions/browser-e2e/browser_e2e.sh
 ```
 
-El workflow `selftest.yml` repite las comprobaciones de enlaces sobre el repositorio y las fixtures, ejecuta el contrato de `sast` y `scan` y la prueba de comportamiento de `regla-rama`, analiza el repositorio con `sast` con subida (`sast`) y sin subida (`sast-sin-subida`), prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, exige que `broken/` devuelva código 1, hace lo mismo con `broken-usepam/`, `broken-apk-options/` y `scan/config/broken`, prueba la acción de interfaz contra un servicio mínimo, comprueba que una URL que no responde devuelve 1, verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo, descarga la última etiqueta publicada con `actions/identidad` y exige el fallo de una anterior y de una inexistente. `compileall` es una comprobación local de sintaxis; el workflow no la ejecuta.
+El workflow `selftest.yml` repite las comprobaciones de enlaces sobre el repositorio y las fixtures, ejecuta el contrato de `sast`, `scan`, `regla-rama` y `commit-format`, la prueba de comportamiento de `regla-rama` y la de `commit-format` con sus casos válidos e inválidos, analiza el repositorio con `sast` con subida (`sast`) y sin subida (`sast-sin-subida`), prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, exige que `broken/` devuelva código 1, hace lo mismo con `broken-usepam/`, `broken-apk-options/` y `scan/config/broken`, prueba la acción de interfaz contra un servicio mínimo, comprueba que una URL que no responde devuelve 1, verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo, descarga la última etiqueta publicada con `actions/identidad` y exige el fallo de una anterior y de una inexistente. `compileall` es una comprobación local de sintaxis; el workflow no la ejecuta.
 
 ## Versionado
 
-- `v1.11` añade a `identidad` la comprobación de que la etiqueta fijada es la última publicada; `v1.10` añade la acción `identidad` y el workflow `sitio-estatico`; `v1.9` añade `check-linea-base`; `v1.8`, `check-platform`; `v1.7`, `regla-rama` y `load` en `container-publish`; `v1.6`, `sast` y `scan`; `v1.5`, `browser-e2e`. Los consumidores fijan una etiqueta y Dependabot la sube; para fijar por seguridad, usa el SHA del commit.
+- `v1.12` añade la acción `commit-format` y las entradas `estandar` y `sin-contenedor` en `regla-rama`; `v1.11` añade a `identidad` la comprobación de que la etiqueta fijada es la última publicada; `v1.10` añade la acción `identidad` y el workflow `sitio-estatico`; `v1.9` añade `check-linea-base`; `v1.8`, `check-platform`; `v1.7`, `regla-rama` y `load` en `container-publish`; `v1.6`, `sast` y `scan`; `v1.5`, `browser-e2e`. Los consumidores fijan una etiqueta y Dependabot la sube; para fijar por seguridad, usa el SHA del commit.
 - La capa de identidad usa su propia serie, `identidad-vX.Y.Z`. `identidad-v2.2.0` añade el marco de página (`.frame`), los puntos de extensión de la plantilla —`cuerpo`, `head_extra`, `antes_cabecera`, `atributos_cuerpo` y `scripts`— y la nav que aporta el consumidor; `identidad-v2.1.0` añadió las acciones de nav y el segundo árbol, y `identidad-v2.0.0` la trajo desde la web. No comparte la serie `v1.x` de las acciones ni la bloquea: un cambio incompatible de la capa sube su mayor, no el de las acciones.
 - Un cambio incompatible abre `v2`; no se mueve una etiqueta publicada.
 
