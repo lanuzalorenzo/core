@@ -32,6 +32,9 @@ jobs:
       - name: El contrato de sast y scan se mantiene
         run: python3 tests/test_actions.py
 
+      - name: commit-format valida los casos válidos e inválidos
+        run: python3 tests/test_commit_format.py
+
       - name: La regla de rama se ejecuta contra un gh falso
         run: python3 tests/test_regla_rama.py
 

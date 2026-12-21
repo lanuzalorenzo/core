@@ -1,0 +1,29 @@
+name: Comprobar formato de commits
+description: "Valida el título de la PR o los asuntos de los commits nuevos con type(scope): imperative summary in English."
+inputs:
+  event-name:
+    description: Tipo de evento de GitHub.
+    required: true
+  pr-title:
+    description: Título de la pull request.
+    required: false
+    default: ""
+  before-sha:
+    description: SHA anterior en un evento de push.
+    required: false
+    default: ""
+  after-sha:
+    description: SHA nuevo en un evento de push.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Validar asuntos
+      shell: bash
+      env:
+        EVENT_NAME: ${{ inputs.event-name }}
+        PR_TITLE: ${{ inputs.pr-title }}
+        BEFORE_SHA: ${{ inputs.before-sha }}
+        AFTER_SHA: ${{ inputs.after-sha }}
+      run: python3 "${{ github.action_path }}/commit_format.py"

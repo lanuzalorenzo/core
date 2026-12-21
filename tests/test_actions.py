@@ -221,6 +221,83 @@ def check_regla_rama(body, script):
     )
 
 
+def check_commit_format(body, script, workflow):
+    require(
+        re.search(
+            r"^  event-name:\n((?:(?:    .*)?\n)*?)    required: true",
+            body,
+            re.MULTILINE,
+        )
+        is not None,
+        "commit-format: 'event-name' debe ser obligatorio",
+    )
+    for nombre in ("pr-title", "before-sha", "after-sha"):
+        require(
+            input_default(body, nombre) == "",
+            f"commit-format: '{nombre}' debe estar vacío por defecto",
+        )
+    for nombre in ("EVENT_NAME", "PR_TITLE", "BEFORE_SHA", "AFTER_SHA"):
+        require(
+            f"{nombre}: ${{{{ inputs." in body,
+            f"commit-format: falta reenviar la entrada en {nombre}",
+        )
+    require(
+        'python3 "${{ github.action_path }}/commit_format.py"' in body,
+        "commit-format: la acción debe ejecutar commit_format.py",
+    )
+    for tipo in ('"feat"', '"fix"', '"docs"', '"refactor"', '"test"', '"chore"'):
+        require(tipo in script, f"commit-format: falta el tipo {tipo}")
+    require(
+        r"\([a-z0-9][a-z0-9-]*\)" in script,
+        "commit-format: el scope debe ser obligatorio",
+    )
+    require(
+        "looks_spanish" in script,
+        "commit-format: debe detectar resúmenes en castellano",
+    )
+    require(
+        "EVENT_NAME" in script and '"pull_request"' in script,
+        "commit-format: en pull_request debe validar el título",
+    )
+    require(
+        "cat-file" in script and ".." in script,
+        "commit-format: en push debe distinguir el rango del force push",
+    )
+    require(
+        "name: Commit format" in workflow,
+        "commit-format: el workflow debe publicar el check Commit format",
+    )
+    require(
+        "uses: ./actions/commit-format" in workflow
+        or "uses: lanuzalorenzo/core/actions/commit-format@" in workflow,
+        "commit-format: el workflow debe llamar a la acción",
+    )
+    require(
+        "fetch-depth: 0" in workflow,
+        "commit-format: el workflow necesita el historial completo",
+    )
+    require(
+        "pull_request:" in workflow and "push:" in workflow,
+        "commit-format: el workflow debe cubrir pull_request y push a main",
+    )
+    require(
+        "workflow_dispatch:" in workflow and "pr-title:" in workflow,
+        "commit-format: el workflow debe admitir workflow_dispatch con pr-title",
+    )
+    require(
+        "github.event_name == 'workflow_dispatch' && 'pull_request' || github.event_name" in workflow,
+        "commit-format: workflow_dispatch debe validar como pull_request",
+    )
+    require(
+        "inputs.pr-title" in workflow,
+        "commit-format: workflow_dispatch debe usar el título reenviado",
+    )
+    require(
+        "Invalid event" in script and "AFTER_SHA" in script,
+        "commit-format: el script debe rechazar eventos y push sin AFTER_SHA",
+    )
+
+
 def main():
     sast = read("sast")
     scan = read("scan")
@@ -237,11 +314,22 @@ def main():
     check_pins("regla-rama", regla)
     check_regla_rama(regla, read_script("regla-rama", "regla_rama.py"))
 
+    formato = read("commit-format")
+    check_common("commit-format", formato)
+    check_pins("commit-format", formato)
+    check_commit_format(
+        formato,
+        read_script("commit-format", "commit_format.py"),
+        (ROOT / ".github" / "workflows" / "commit-format.yml").read_text(
+            encoding="utf-8"
+        ),
+    )
+
     if errors:
         for error in errors:
             print(f"FALLO: {error}")
         return 1
-    print("Contrato de sast, scan y regla-rama: OK")
+    print("Contrato de sast, scan, regla-rama y commit-format: OK")
     return 0
 
 
