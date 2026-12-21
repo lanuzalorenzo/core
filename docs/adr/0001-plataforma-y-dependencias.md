@@ -1,7 +1,7 @@
 # ADR-0001 — Plataforma y dependencias: una versión, un dueño y una puerta
 
 > **Estado:** Aceptada
-> **Ámbito:** este repositorio, `shared-dotnet`, `plantillas-dotnet` y los repositorios que consumen su plataforma: `lab-api-local-azure` y `comicteca`.
+> **Ámbito:** este repositorio, `shared-dotnet`, `plantillas-dotnet` y todo repositorio que consuma su plataforma, como `lab-api-local-azure`, `comicteca` y `eventos-api`.
 > **Relacionada con:** el [ADR-0010 de lab-api-local-azure](https://github.com/lanuzalorenzo/lab-api-local-azure/blob/main/docs/adr/0010-plataforma-dotnet-y-ciclo-de-vida.md), que decide la versión vigente y el protocolo de migración del banco de pruebas, y su [política de dependencias](https://github.com/lanuzalorenzo/lab-api-local-azure/blob/main/docs/dependencias.md), que fija plazos por severidad. Este ADR no repite sus tablas: las extiende al resto.
 
 ## 1. Contexto
@@ -31,7 +31,7 @@ La política que faltaba ya existía a medias: `lab-api-local-azure` tiene el AD
 
 - Se renuncia a la novedad de .NET 11 hasta 2027 y se gana una migración por ciclo, no dos.
 - Las pull requests de mayores de la familia dejan de abrirse; las de herramientas y librerías independientes siguen entrando a mano, con el CI completo.
-- `check-platform` pasa a ser una dependencia de CI en los cuatro repositorios consumidores: si falla, bloquea la fusión.
+- `check-platform` pasa a ser una dependencia de CI en todo repositorio que consuma la plataforma: si falla, bloquea la fusión.
 - El pin central se mantiene: cada pin lleva motivo y fecha, y se retira cuando la dependencia que lo arrastra ya trae la corrección.
 - Un repositorio que no pueda cumplir la regla no se publica como parcial: se corrige la regla o el repositorio.
 
