@@ -30,7 +30,7 @@ La invariante es una: **el mayor de un paquete de plataforma es igual al mayor d
 - `Microsoft.Authentication.WebAssembly.Msal` y `Microsoft.JSInterop`
 - `System.Security.Cryptography.Pkcs`
 
-No hay lista de excepciones ni versión permitida a mano: durante una migración se cambia el destino y la familia lo sigue. La comprobación es la acción `check-platform` de este repositorio y falla cuando la invariante se rompe. Se aplica a los cuatro consumidores —`lab-api-local-azure`, `comicteca`, `shared-dotnet` y `plantillas-dotnet`— y a las tres plantillas que este último genera.
+No hay lista de excepciones ni versión permitida a mano: durante una migración se cambia el destino y la familia lo sigue. La comprobación es la acción `check-platform` de este repositorio y falla cuando la invariante se rompe. Se aplica a todo repositorio que consuma la plataforma, sin lista cerrada, y a las tres plantillas que genera `plantillas-dotnet`.
 
 ## 2. LTS, no STS
 
@@ -88,7 +88,7 @@ La migración toca los cinco sitios de §1 y, si el repositorio tiene infraestru
 ## 5. Dependabot
 
 - **Agrupado y con auto-merge solo para parche y menor**, cuando los checks obligatorios de `main` están en verde. Un grupo que contenga un mayor no se fusiona solo.
-- **El mayor de la familia de plataforma y de las imágenes `mcr.microsoft.com/dotnet/*` se ignora** en `dependabot.yml`. La lista de §1 y la del `ignore` se cambian juntas.
+- **El mayor de la familia de plataforma y de las imágenes `mcr.microsoft.com/dotnet/*` se ignora** en `dependabot.yml`. En Docker, `dependency-name` es el repositorio de la imagen sin el registro: el patrón es `dotnet/*` (cubre `dotnet/sdk` y `dotnet/aspnet`), no `mcr.microsoft.com/dotnet/*`. La lista de §1 y la del `ignore` se cambian juntas.
 - **Enfriamiento de siete días** para las actualizaciones de versión. Una versión que se retira a los dos días no llega a entrar.
 - **Las actualizaciones de seguridad no pasan por ese filtro.** La referencia de configuración de Dependabot lo dice: `update-types` afecta a las actualizaciones de versión, no a las de seguridad.
 - **Una pull request mayor que no puede entrar se cierra con el motivo.** No se deja abierta como recordatorio ni se rebasa indefinidamente; si el caso va a repetirse, se añade al `ignore`.
