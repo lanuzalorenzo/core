@@ -7,6 +7,7 @@ Automatización compartida de CI: acciones y workflows que los demás repositori
 La línea base de los repos públicos se aplica aquí sin excepción: Gitleaks sobre el historial completo en CI, Dependabot con auto-merge de parche y minor para cada ecosistema que el repositorio use, permisos mínimos en cada workflow y `main` con rama y pull request.
 
 - No guardes secretos, credenciales ni datos de los repos consumidores. Los ejemplos usan valores ficticios.
+- **Sin rutas locales ni repos privados:** no se añaden rutas locales del equipo (prefijos de directorio personal o `~`) ni menciones o enlaces a repositorios privados en archivos nuevos, modificados o commits nuevos; en documentos, scripts y evidencias se usan rutas relativas al clon o variables. El historial completo se revisa antes de abrir o publicar un cambio y la exposición histórica se documenta sin reescribir para ocultar errores.
 - Un workflow declara sus permisos: `contents: read` por defecto; escritura solo en el job que la necesita.
 - Las comprobaciones de seguridad no se relajan para que un cambio pase.
 
