@@ -61,7 +61,7 @@ El segundo árbol es un `<nav>` propio que rellena el consumidor. Se pasa `arbol
 con `id`, `etiqueta` y `html`; se emite oculto (`hidden`) justo después de la
 cabecera. `menu.js` lo abre y lo cierra con `data-abrir-arbol` y `aria-controls`,
 mueve el foco al primer enlace y lo devuelve al botón con Escape. En móvil, el
-árbol lleva un botón «Cerrar» porque el disparador queda dentro del menú
+árbol lleva un botón «Cerrar» al principio porque el disparador queda dentro del menú
 plegado. El menú principal anuncia «Abrir menú» o «Cerrar menú», mete el foco en
 el menú al abrirlo, no deja que Tab salga de él y lo devuelve al botón al
 cerrarlo. Sin JavaScript, la navegación y el árbol se muestran enteros, el
@@ -93,7 +93,7 @@ genera igual en local con el script del consumidor:
 ```yaml
 - uses: lanuzalorenzo/core/actions/identidad@v1.10
   with:
-    version: identidad-v2.2.0
+    version: identidad-v2.2.1
     destino: _identidad
 ```
 

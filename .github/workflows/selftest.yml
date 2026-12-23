@@ -316,10 +316,16 @@ jobs:
           python3 tests/test_identidad.py
           python3 tests/test_ultima_etiqueta.py
 
+      - name: Obtener la última etiqueta publicada
+        id: ultima
+        run: |
+          version="$(git ls-remote --tags https://github.com/lanuzalorenzo/core 'refs/tags/identidad-v*' | bash actions/identidad/ultima.sh)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: La acción descarga la última etiqueta publicada
         uses: ./actions/identidad
         with:
-          version: identidad-v2.2.0
+          version: ${{ steps.ultima.outputs.version }}
           destino: paquete-ci
 
       - name: La descarga se puede consumir

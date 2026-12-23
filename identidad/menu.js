@@ -91,7 +91,7 @@
     const abrirArbol = () => {
       panel.hidden = false;
       disparador.setAttribute("aria-expanded", "true");
-      const primero = enfocables(panel)[0];
+      const primero = panel.querySelector("a[href]") || enfocables(panel)[0];
       if (primero) primero.focus();
     };
     panel.querySelectorAll("[data-cerrar-arbol]").forEach((cerrar) =>

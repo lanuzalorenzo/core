@@ -190,9 +190,9 @@ class Sitio:
         oculto = " hidden" if arbol.get("oculto", True) else ""
         return (
             f'    <nav class="{clase}" id="{identificador}" aria-label="{etiqueta}"{oculto}>\n'
-            f'{arbol.get("html", "")}\n'
             '      <button type="button" class="site-arbol-cerrar" data-cerrar-arbol'
             f' aria-label="Cerrar {etiqueta}">Cerrar</button>\n'
+            f'{arbol.get("html", "")}\n'
             "    </nav>"
         )
 

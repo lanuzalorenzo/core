@@ -108,6 +108,7 @@ class ShellNavTest(unittest.TestCase):
         self.assertIn('aria-label="Temario"', html)
         self.assertIn(" hidden>", html)
         self.assertIn("data-cerrar-arbol", html)
+        self.assertLess(html.index("data-cerrar-arbol"), html.index("<ul></ul>"))
 
     def test_sin_arbol_no_emite_nav(self) -> None:
         self.assertEqual(self.sitio.arbol_html(None), "")
@@ -141,6 +142,7 @@ class ShellNavTest(unittest.TestCase):
             "hidden",
             "sr-only",
             '"Tab"',
+            'panel.querySelector("a[href]")',
             "stopPropagation",
             "offsetParent",
             "is-open",
