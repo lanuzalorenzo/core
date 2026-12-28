@@ -10,7 +10,7 @@ la fuente.
 
 | Archivo | Qué es |
 |---|---|
-| `identidad.css` | Tokens, tipografía base, cabecera y nav, pie, botones, insignias, foco y movimiento reducido; los párrafos de `.section-wrap` se limitan a 60ch |
+| `identidad.css` | Tokens de marca, superficies, estado, tipografía, espacio, forma e interacción; tipografía base, cabecera y nav, pie, botones, insignias, componentes reutilizables `ui-*` (tarjeta, campo, aviso, insignia, diálogo, vacío y esqueleto), foco y movimiento reducido; los párrafos de `.section-wrap` se limitan a 60ch |
 | `plantilla.tpl` | Shell con marcadores `{{...}}` y bloques por perfil |
 | `shell.py` | Compone una página con la plantilla: perfiles, nav, acciones, segundo árbol, metadatos y comprobación de marcadores |
 | `menu.js` | Abre y cierra el menú en móvil y el segundo árbol; rótulo, foco y trampa de Tab; sin dependencias |
@@ -93,7 +93,7 @@ genera igual en local con el script del consumidor:
 ```yaml
 - uses: lanuzalorenzo/core/actions/identidad@v1.10
   with:
-    version: identidad-v2.2.1
+    version: identidad-v2.3.0
     destino: _identidad
 ```
 
@@ -126,6 +126,32 @@ La nav es del consumidor: el paquete no lleva una lista fija. Un enlace es
 `(href, etiqueta)`; `{"grupo": "…"}` abre un grupo y `{"accion": …}` emite un
 botón que el consumidor engancha con `data-*`. `actual` marca la sección, también
 si el enlace es absoluto.
+
+## Tokens y componentes
+
+La capa declara la paleta operativa cerrada: base de marca (`--paper`,
+`--paper-deep`, `--ink`, `--muted`, `--accent`, `--accent-hover`,
+`--accent-dark`), superficies (`--surface`, `--surface-deep`, `--surface-hover`,
+`--surface-selected`), líneas (`--line`, `--line-strong`), familia semántica de
+estado (`--state-ok`, `--state-warn`, `--state-info`, `--state-neutral` con sus
+alias `--state-valid`, `--state-partial`, `--state-design`, `--state-pending` y
+fondos teñidos `--state-*-bg`), `--scrim`, escala tipográfica `--text-*`, espacio
+`--space-1` a `--space-8`, forma `--radius-*` e interacción `--target-*`,
+`--focus-*`, `--duration-*` y `--ease`. Los consumidores usan esos tokens, nunca
+hex literales.
+
+Los componentes reutilizables van prefijados con `ui-` para no chocar con clases
+propias: `.ui-card` (y `.ui-card-interactive`, `.is-selected`), `.ui-field` con
+`.ui-input` y `.ui-error`, `.ui-notice` con variantes `-ok`, `-warn`/`-error`,
+`-info` y `-neutral`, `.ui-badge` con las mismas variantes semánticas y
+`.ui-badge-solid`, `.ui-dialog`, `.ui-empty` y `.ui-skeleton`. Los botones
+existentes (`.button`, `.button-light`, `.button-dark`, `.button-quiet`) se
+mantienen y se añaden `.button-danger` y `.button-plain`.
+
+Reglas de uso: `--line-strong` solo sobre superficies estáticas; sobre hover o
+seleccionado el borde es `--accent`. El estado se comunica con texto, punto, borde
+de su aviso, insignia teñida al 18 % o control sólido con texto `--paper`; nunca
+como fondo de página, sección o tarjeta ni como adorno.
 
 ## Versión
 

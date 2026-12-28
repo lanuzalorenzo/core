@@ -29,12 +29,31 @@ CONTENIDO = """\
         <p>La cabecera, el pie y los botones son de la capa de identidad. Esta página
         solo aporta contenido y comprueba que la plantilla se compone entera.</p>
         <p><a class="button button-quiet" href="#contenido">Ver el contenido</a>
+        <button class="button button-light" type="button">Acción principal</button>
+        <button class="button button-danger" type="button">Dar de baja</button>
         <span class="module-status status-validated">Validado</span></p>
       </section>
       <section id="contenido">
         <h2>Qué prueba</h2>
         <p>Que los marcadores se resuelven, que la navegación tiene enlaces y acciones,
         y que los recursos apuntan a los archivos del paquete.</p>
+        <div class="ui-card">
+          <p class="ui-badge ui-badge-ok">Validado</p>
+          <p class="ui-badge ui-badge-warn">Parcial</p>
+          <p class="ui-badge ui-badge-info">Diseño</p>
+          <p class="ui-badge ui-badge-neutral">Pendiente</p>
+          <label class="ui-field" for="preview-campo">Campo de ejemplo
+            <input class="ui-input" id="preview-campo" type="text" value="Texto de prueba">
+          </label>
+          <p class="ui-notice ui-notice-warn" role="alert">Aviso de error de ejemplo.</p>
+        </div>
+        <div class="ui-empty">
+          <h3>Estado vacío</h3>
+          <p>Sin datos que mostrar; explica qué hay y qué se puede hacer.</p>
+        </div>
+        <dialog class="ui-dialog" id="preview-dialogo">
+          <h2>Diálogo de ejemplo</h2>
+        </dialog>
       </section>
     </div>"""
 
@@ -87,6 +106,9 @@ def validar(html: str) -> list[str]:
     for pieza in ('class="site-arbol"', "data-abrir-arbol"):
         if pieza not in html:
             fallos.append(f"falta {pieza}")
+    for pieza in ("ui-card", "ui-badge", "ui-field", "ui-input", "ui-notice", "ui-empty", "ui-dialog"):
+        if pieza not in html:
+            fallos.append(f"falta el componente {pieza}")
     return fallos
 
 
