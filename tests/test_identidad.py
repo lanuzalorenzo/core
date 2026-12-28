@@ -197,6 +197,41 @@ class ShellMarcoTest(unittest.TestCase):
         self.assertLess(html.index("</footer>"), html.index('src="mio.js"'))
 
 
+class TokensYComponentesTest(unittest.TestCase):
+    """La capa global expone los tokens y componentes del rediseño."""
+
+    def setUp(self) -> None:
+        self.css = (RAIZ / "identidad/identidad.css").read_text(encoding="utf-8")
+
+    def test_tokens_de_superficie_estado_y_sistema(self) -> None:
+        for token in (
+            "--surface-hover", "--surface-selected", "--state-ok", "--state-warn",
+            "--state-info", "--state-neutral", "--state-valid", "--state-partial",
+            "--state-design", "--state-pending", "--state-ok-bg", "--state-warn-bg",
+            "--state-info-bg", "--state-neutral-bg", "--scrim", "--text-label",
+            "--text-meta", "--text-body", "--text-field", "--text-title",
+            "--text-section", "--text-page", "--text-display", "--space-1",
+            "--space-8", "--radius-0", "--radius-label", "--radius-pill",
+            "--radius-circle", "--target-min", "--target-action", "--focus-width",
+            "--focus-offset", "--duration-color", "--duration-panel", "--ease",
+        ):
+            self.assertIn(token, self.css, msg=f"falta {token}")
+
+    def test_componentes_reutilizables(self) -> None:
+        for clase in (
+            ".ui-card", ".ui-card-interactive", ".ui-field", ".ui-input", ".ui-error",
+            ".ui-notice", ".ui-notice-warn", ".ui-notice-ok", ".ui-badge",
+            ".ui-badge-solid", ".ui-dialog", ".ui-dialog::backdrop", ".ui-empty",
+            ".ui-skeleton", ".button-danger", ".button-plain",
+        ):
+            self.assertIn(clase, self.css, msg=f"falta {clase}")
+
+    def test_impresion_hereda_alias_y_fondos(self) -> None:
+        impresion = self.css.split("@media print", 1)[1].split("@media", 1)[0]
+        for token in ("--surface-hover", "--state-ok", "--state-warn-bg", "--scrim"):
+            self.assertIn(token, impresion, msg=f"falta {token} en impresión")
+
+
 class IdentidadFalloTest(unittest.TestCase):
     def copiar(self, destino: Path) -> Path:
         paquete = destino / "identidad"
