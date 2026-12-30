@@ -48,7 +48,7 @@ Un sitio o una documentación estática se crea a mano: sin plantilla, pero con 
 
 ## 4. Los archivos que hacen el repositorio
 
-- `README.md`: qué es, cómo se arranca y en qué estado está. Si el esqueleto no lo trae, se escribe.
+- `README.md`: qué es, cómo se arranca y en qué estado está. Si el esqueleto no lo trae, se escribe. Abre con `<img src="assets/iconos/<nombre>.svg" width="64" ...>` y el icono se describe en `assets/iconos/README.md`; `check-docs` lo exige en el CI.
 - `AGENTS.md`: estructura, verificación, scopes de commit y flujo de cambios. Es el contrato de operación del repositorio y se ajusta al código real, no a la plantilla que lo generó.
 - `LICENSE`: solo si el repositorio es público o va a abrirse.
 - `.github/workflows/`: el CI de la pieza, con las acciones de `core` fijadas a una etiqueta.
@@ -63,6 +63,8 @@ Los pasos comunes se llaman desde `core` con una etiqueta publicada; no se copia
 - qué lenguajes analiza el análisis estático y con qué permisos;
 - qué rutas o imágenes escanea y a partir de qué severidad;
 - si publica el SARIF y en qué registro construye la imagen.
+
+El CI incluye `check-docs` —directamente o a través de `checks.yml` o `sitio-estatico.yml`—: comprueba la cabecera de marca del README y que los estados usan la forma canónica, con los estados de decisión reservados a los ADR.
 
 Un repositorio con menos CI que el de referencia no se presenta como completo: se declara **Parcial** y se dice qué falta.
 
@@ -110,7 +112,7 @@ Se comprueba con `gh api repos/OWNER/REPO/actions/policies`: la política `Allow
 La regla de rama no se configura a mano: se aplica con la acción `regla-rama` de `core`, que crea el ruleset `main` con pull request, los checks en estricto, historial lineal, sin borrado, sin force push y solo squash. Se le pasan los checks del repositorio, que son los únicos que cambian:
 
 ```yaml
-- uses: lanuzalorenzo/core/actions/regla-rama@v1.12
+- uses: lanuzalorenzo/core/actions/regla-rama@v1.13
   with:
     estandar: true
     checks: |
@@ -143,6 +145,7 @@ Una plantilla que se genera y compila en local no demuestra que su CI funcione: 
 - [ ] Licencia y titular decididos, y coincidentes en `LICENSE`, README, `AGENTS.md` y metadatos.
 - [ ] El repositorio genera, compila, prueba y verifica formato.
 - [ ] El CI llama a las acciones de `core` por etiqueta y conserva lo que depende de su política.
+- [ ] El README abre con el icono de 64 px en `assets/iconos/` y `assets/iconos/README.md`; los estados usan la cabecera canónica (o estado de decisión en un ADR).
 - [ ] `AGENTS.md` describe la estructura y la verificación reales.
 - [ ] Dependabot cubre todos los ecosistemas presentes y GitHub Actions.
 - [ ] El workflow `Commit format` llama a `core/actions/commit-format` y el ruleset exige el check `Commit format`.

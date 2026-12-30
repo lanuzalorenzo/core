@@ -22,12 +22,31 @@ jobs:
         with:
           skip: tests/fixtures
 
+  docs:
+    name: Documentación del repositorio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+      - name: Comprobar la documentación
+        uses: ./actions/check-docs
+        with:
+          skip: tests/fixtures
+
   fixtures:
     name: Fixtures de la comprobación
     runs-on: ubuntu-latest
     steps:
       - name: Checkout del repositorio
         uses: actions/checkout@v7
+
+      - name: check-docs cumple su contrato y variantes
+        run: python3 tests/test_check_docs.py
+
+      - name: La fixture de documentación pasa por la acción
+        uses: ./actions/check-docs
+        with:
+          root: tests/fixtures/docs/ok
 
       - name: El contrato de sast y scan se mantiene
         run: python3 tests/test_actions.py
