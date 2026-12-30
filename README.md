@@ -4,7 +4,7 @@
 
 Automatización compartida de mis repositorios públicos: comprobaciones escritas una vez y llamadas desde cada CI. La lógica vive aquí; cada repositorio conserva su workflow de CI y sus permisos.
 
-> **Resumen (2026-12-21).** Trece acciones (enlaces, .NET, Gitleaks, baseline de sshd, publicación de imagen, prueba de interfaz, SAST, escaneo, regla de rama, versión de plataforma, comprobación de línea base, identidad y formato de commits), tres workflows reutilizables —compilación .NET, comprobaciones y sitio estático— y la capa de identidad —CSS, plantilla, shell y menú— que consumen las webs. Versionado por etiqueta; los consumidores fijan la referencia.
+> **Resumen (2026-12-30).** Catorce acciones (enlaces, documentación, .NET, Gitleaks, baseline de sshd, publicación de imagen, prueba de interfaz, SAST, escaneo, regla de rama, versión de plataforma, comprobación de línea base, identidad y formato de commits), tres workflows reutilizables —compilación .NET, comprobaciones y sitio estático— y la capa de identidad —CSS, plantilla, shell y menú— que consumen las webs. Versionado por etiqueta; los consumidores fijan la referencia.
 
 ## Acciones
 
@@ -29,6 +29,29 @@ También se puede ejecutar a mano:
 ```bash
 python3 actions/check-links/check_links.py .
 python3 actions/check-links/check_links.py docs --skip generado
+```
+
+### `check-docs`
+
+Comprueba la cabecera de marca del `README.md` —`<img>` con `width="64"`, el SVG en `assets/iconos/` y la descripción en `assets/iconos/README.md`— y los estados declarados en los documentos: forma canónica `> **Estado:** <estado> (AAAA-MM-DD).`, uno de los cinco estados editoriales con su evidencia o condición, y los estados de decisión de ADR (`Propuesta`, `Aceptada`, `Sustituida`), que no se tratan como madurez.
+
+```yaml
+- uses: lanuzalorenzo/core/actions/check-docs@v1.13
+  with:
+    root: .
+    skip: tests/fixtures
+```
+
+| Entrada | Por defecto | Qué hace |
+|---|---|---|
+| `root` | `.` | Directorio que se revisa, relativo al workspace. |
+| `skip` | vacío | Directorios que no se recorren, separados por comas. |
+
+También se puede ejecutar a mano:
+
+```bash
+python3 actions/check-docs/check_docs.py .
+python3 actions/check-docs/check_docs.py . --skip tests/fixtures
 ```
 
 ### `dotnet`
@@ -350,12 +373,12 @@ El job debe llamarse `Commit format` para que el ruleset lo exija. El hook local
 
 ### `sitio-estatico.yml`
 
-Compone y publica un sitio estático: escanea secretos, descarga la identidad, ejecuta el build del consumidor, comprueba enlaces y sube el directorio publicado a Pages. El consumidor conserva su disparador, su concurrencia y sus permisos. Si `version-file` fija una etiqueta anterior a la última publicada, el job falla con el mensaje de la acción y no llega a publicar.
+Compone y publica un sitio estático: escanea secretos, comprueba la documentación, descarga la identidad, ejecuta el build del consumidor, comprueba enlaces y sube el directorio publicado a Pages. El consumidor conserva su disparador, su concurrencia y sus permisos. Si `version-file` fija una etiqueta anterior a la última publicada, el job falla con el mensaje de la acción y no llega a publicar.
 
 ```yaml
 jobs:
   sitio:
-    uses: lanuzalorenzo/core/.github/workflows/sitio-estatico.yml@v1.12
+    uses: lanuzalorenzo/core/.github/workflows/sitio-estatico.yml@v1.13
     permissions:
       actions: read
       contents: read
@@ -373,6 +396,7 @@ jobs:
 |---|---|---|
 | `build` | obligatorio | Comando que construye y verifica el sitio. |
 | `version-file` | `identidad.version` | Fichero con la versión `X.Y.Z` del paquete. |
+| `docs-skip` | vacío | Directorios que no se revisan en la documentación, separados por comas. |
 | `enlaces-skip` | vacío | Directorios del repositorio que no se revisan. |
 | `enlaces-sitio` | vacío | Ruta del sitio generado sobre la que comprobar enlaces. |
 | `preparar` | vacío | Comando que prepara el directorio de publicación. |
@@ -380,12 +404,12 @@ jobs:
 
 ### `checks.yml`
 
-Workflow reutilizable con la comprobación de enlaces. Acepta `root` y `skip`.
+Workflow reutilizable con las comprobaciones de enlaces y de documentación. Acepta `root` y `skip`.
 
 ```yaml
 jobs:
   checks:
-    uses: lanuzalorenzo/core/.github/workflows/checks.yml@v1.4
+    uses: lanuzalorenzo/core/.github/workflows/checks.yml@v1.13
     with:
       root: .
 ```
@@ -397,7 +421,7 @@ Compila, verifica el formato y ejecuta las pruebas de una solución .NET. Public
 ```yaml
 jobs:
   build:
-    uses: lanuzalorenzo/core/.github/workflows/dotnet.yml@v1.4
+    uses: lanuzalorenzo/core/.github/workflows/dotnet.yml@v1.13
     with:
       solution: EcommerceApi.sln
 ```
@@ -436,6 +460,8 @@ El criterio sobre la versión de .NET, las actualizaciones mayores y las depende
 ```bash
 python3 actions/check-links/check_links.py . --skip tests/fixtures
 python3 actions/check-links/check_links.py tests/fixtures/ok
+python3 actions/check-docs/check_docs.py tests/fixtures/docs/ok
+python3 tests/test_check_docs.py
 python3 actions/check-sshd-baseline/check_sshd_baseline.py tests/fixtures/sshd/ok
 python3 actions/check-sshd-baseline/check_sshd_baseline.py tests/fixtures/sshd/broken   # debe salir 1
 python3 tests/test_actions.py
@@ -454,11 +480,11 @@ GITHUB_WORKSPACE="$PWD" START_SCRIPT=tests/fixtures/e2e/start.sh \
   TEST_COMMAND="node check.mjs" bash actions/browser-e2e/browser_e2e.sh
 ```
 
-El workflow `selftest.yml` repite las comprobaciones de enlaces sobre el repositorio y las fixtures, ejecuta el contrato de `sast`, `scan`, `regla-rama` y `commit-format`, la prueba de comportamiento de `regla-rama` y la de `commit-format` con sus casos válidos e inválidos, analiza el repositorio con `sast` con subida (`sast`) y sin subida (`sast-sin-subida`), prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, exige que `broken/` devuelva código 1, hace lo mismo con `broken-usepam/`, `broken-apk-options/` y `scan/config/broken`, prueba la acción de interfaz contra un servicio mínimo, comprueba que una URL que no responde devuelve 1, verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo, descarga la última etiqueta publicada con `actions/identidad` y exige el fallo de una anterior y de una inexistente. `compileall` es una comprobación local de sintaxis; el workflow no la ejecuta.
+El workflow `selftest.yml` repite las comprobaciones de enlaces y documentación sobre el repositorio y las fixtures, ejecuta `tests/test_check_docs.py` y la fixture `docs/ok` por la acción, el contrato de `sast`, `scan`, `regla-rama` y `commit-format`, la prueba de comportamiento de `regla-rama` y la de `commit-format` con sus casos válidos e inválidos, analiza el repositorio con `sast` con subida (`sast`) y sin subida (`sast-sin-subida`), prueba las fixtures de `check-linea-base` y la acción contra la fixture completa, exige que `broken/` devuelva código 1, hace lo mismo con `broken-usepam/`, `broken-apk-options/` y `scan/config/broken`, prueba la acción de interfaz contra un servicio mínimo, comprueba que una URL que no responde devuelve 1, verifica la capa de identidad —versión, huellas, preview y ejemplo— con su contrato de fallo, descarga la última etiqueta publicada con `actions/identidad` y exige el fallo de una anterior y de una inexistente. `compileall` es una comprobación local de sintaxis; el workflow no la ejecuta.
 
 ## Versionado
 
-- `v1.12` añade la acción `commit-format` y las entradas `estandar` y `sin-contenedor` en `regla-rama`; `v1.11` añade a `identidad` la comprobación de que la etiqueta fijada es la última publicada; `v1.10` añade la acción `identidad` y el workflow `sitio-estatico`; `v1.9` añade `check-linea-base`; `v1.8`, `check-platform`; `v1.7`, `regla-rama` y `load` en `container-publish`; `v1.6`, `sast` y `scan`; `v1.5`, `browser-e2e`. Los consumidores fijan una etiqueta y Dependabot la sube; para fijar por seguridad, usa el SHA del commit.
+- `v1.13` añade la acción `check-docs`; `v1.12` añade la acción `commit-format` y las entradas `estandar` y `sin-contenedor` en `regla-rama`; `v1.11` añade a `identidad` la comprobación de que la etiqueta fijada es la última publicada; `v1.10` añade la acción `identidad` y el workflow `sitio-estatico`; `v1.9` añade `check-linea-base`; `v1.8`, `check-platform`; `v1.7`, `regla-rama` y `load` en `container-publish`; `v1.6`, `sast` y `scan`; `v1.5`, `browser-e2e`. Los consumidores fijan una etiqueta y Dependabot la sube; para fijar por seguridad, usa el SHA del commit.
 - La capa de identidad usa su propia serie, `identidad-vX.Y.Z`. `identidad-v2.3.0` añade los tokens operativos cerrados, los componentes `ui-*` y las utilidades de estado; `identidad-v2.2.1` coloca el botón «Cerrar» del árbol al principio en móvil; `identidad-v2.2.0` añade el marco de página (`.frame`), los puntos de extensión de la plantilla —`cuerpo`, `head_extra`, `antes_cabecera`, `atributos_cuerpo` y `scripts`— y la nav que aporta el consumidor; `identidad-v2.1.0` añadió las acciones de nav y el segundo árbol, y `identidad-v2.0.0` la trajo desde la web. No comparte la serie `v1.x` de las acciones ni la bloquea: un cambio incompatible de la capa sube su mayor, no el de las acciones.
 - Un cambio incompatible abre `v2`; no se mueve una etiqueta publicada.
 

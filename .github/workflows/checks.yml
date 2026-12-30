@@ -25,7 +25,19 @@ jobs:
       - name: Checkout del repositorio
         uses: actions/checkout@v7
       - name: Comprobar enlaces
-        uses: lanuzalorenzo/core/actions/check-links@v1.12
+        uses: lanuzalorenzo/core/actions/check-links@v1.13
+        with:
+          root: ${{ inputs.root }}
+          skip: ${{ inputs.skip }}
+
+  docs:
+    name: Cabecera y estados de la documentación
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+      - name: Comprobar la documentación
+        uses: lanuzalorenzo/core/actions/check-docs@v1.13
         with:
           root: ${{ inputs.root }}
           skip: ${{ inputs.skip }}

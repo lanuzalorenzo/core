@@ -2,7 +2,7 @@ name: Sitio estático
 
 # Compone y publica un sitio estático con la capa de identidad de core. El
 # consumidor conserva su disparador, su concurrencia y sus permisos; aquí vive
-# la mecánica común: secretos, identidad, build, enlaces y Pages.
+# la mecánica común: secretos, documentación, identidad, build, enlaces y Pages.
 
 on:
   workflow_call:
@@ -16,6 +16,11 @@ on:
         required: false
         type: string
         default: identidad.version
+      docs-skip:
+        description: Directorios que no se revisan en la documentación, separados por comas.
+        required: false
+        type: string
+        default: ""
       enlaces-skip:
         description: Directorios del repositorio que no se revisan, separados por comas.
         required: false
@@ -55,7 +60,13 @@ jobs:
           fetch-depth: 0
 
       - name: Escanear secretos
-        uses: lanuzalorenzo/core/actions/gitleaks@v1.12
+        uses: lanuzalorenzo/core/actions/gitleaks@v1.13
+
+      - name: Comprobar la documentación
+        uses: lanuzalorenzo/core/actions/check-docs@v1.13
+        with:
+          root: .
+          skip: ${{ inputs.docs-skip }}
 
       - name: Resolver la versión de la identidad
         id: identidad
@@ -74,7 +85,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Descargar la identidad
-        uses: lanuzalorenzo/core/actions/identidad@v1.12
+        uses: lanuzalorenzo/core/actions/identidad@v1.13
         with:
           version: ${{ steps.identidad.outputs.tag }}
           destino: _identidad
@@ -85,7 +96,7 @@ jobs:
         run: bash -euo pipefail -c "$BUILD"
 
       - name: Comprobar los enlaces del repositorio
-        uses: lanuzalorenzo/core/actions/check-links@v1.12
+        uses: lanuzalorenzo/core/actions/check-links@v1.13
         with:
           root: .
           skip: ${{ inputs.enlaces-skip }}
@@ -100,7 +111,7 @@ jobs:
       # lo que acaba de verificar este job y no se reconstruye en el despliegue.
       - name: Comprobar los enlaces del sitio generado
         if: inputs.enlaces-sitio != ''
-        uses: lanuzalorenzo/core/actions/check-links@v1.12
+        uses: lanuzalorenzo/core/actions/check-links@v1.13
         with:
           root: ${{ inputs.enlaces-sitio }}
       - name: Guardar el artefacto del sitio
